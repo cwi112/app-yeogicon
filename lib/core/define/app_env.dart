@@ -1,0 +1,19 @@
+/// 외부 서비스 연결 값. 값은 프로젝트 루트의 .env에서 빌드할 때 넣는다. (.env는 Git에 올리지 않음)
+/// 실행: fvm flutter run --dart-define-from-file=.env  (Android Studio 실행 설정 Additional run args에도 같은 옵션)
+/// 값을 바꾸면 Hot Reload로는 반영되지 않는다. 앱을 다시 실행한다.
+///
+/// 새 키를 더할 때: .env · .env.example · 아래 상수 · ensureConfigured 목록 · (CI) 환경 변수 그룹을 같이 고친다.
+/// ⚠️ 앱 안에 들어가는 값은 결국 공개된다. 서버 비밀 키(secret key, DB 비밀번호 등)는 .env에도 넣지 않는다.
+abstract final class AppEnv {
+  static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static void ensureConfigured() {
+    final missing = <String>[
+      if (apiBaseUrl.isEmpty) 'API_BASE_URL',
+    ];
+    if (missing.isNotEmpty) {
+      throw StateError('환경 값이 없습니다: ${missing.join(', ')}\n'
+          '.env 파일을 확인하고 --dart-define-from-file=.env 옵션으로 실행하세요. (.env.example 참고)');
+    }
+  }
+}

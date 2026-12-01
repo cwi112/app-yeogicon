@@ -59,5 +59,10 @@ key.properties
 *.p12
 *.mobileprovision
 /secrets/
+*service-account*.json
+/ios/Flutter/Env.xcconfig
 dart_defines*.json
 !dart_defines.example.json
+
+# FVM Version Cache
+.fvm/
