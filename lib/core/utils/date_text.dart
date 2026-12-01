@@ -1,0 +1,20 @@
+/// 날짜 계산·한국어 날짜 문구
+abstract final class DateText {
+  static const _weekdays = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
+
+  /// 시각을 지운 날짜만 (남은 날 계산용)
+  static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// [from]에서 [to]까지 남은 날 수. 같은 날이면 0, 지났으면 음수
+  static int daysBetween(DateTime from, DateTime to) =>
+      dateOnly(to).difference(dateOnly(from)).inHours ~/ 24;
+
+  /// 12월 5일
+  static String monthDay(DateTime d) => '${d.month}월 ${d.day}일';
+
+  /// 2026년 12월 5일
+  static String yearMonthDay(DateTime d) => '${d.year}년 ${d.month}월 ${d.day}일';
+
+  /// 2026년 12월 5일 금요일
+  static String full(DateTime d) => '${yearMonthDay(d)} ${_weekdays[d.weekday - 1]}';
+}

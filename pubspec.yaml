@@ -10,13 +10,27 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
   cupertino_icons: ^1.0.8
+
+  # 상태관리·라우팅·의존성 주입
+  get: ^4.7.2
+  # 내 공통 킷: BaseView·BaseViewModel·PageState + Dio 통신(ApiClient·BaseRepository·Failure)
+  # 킷을 고치면 ref를 새 커밋으로 바꾸고 fvm flutter pub upgrade getx_starter_kit
+  getx_starter_kit:
+    git:
+      url: https://github.com/cwi112/getx-starter-kit.git
+      ref: a70cbc09c52b894185434ac19fd6fc7a66aa6a0d
+  dio: ^5.8.0
+  barcode_widget: ^2.0.4
+  screen_brightness: ^2.1.12
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -30,3 +44,13 @@ flutter:
     - family: NotoSansKR
       fonts:
         - asset: assets/fonts/NotoSansKR-Variable.ttf
+
+# 앱 아이콘. 원본은 tool/app_icon/render_app_icon_test.dart가 코드로 그린다.
+# 바꾸면: fvm flutter test tool/app_icon/render_app_icon_test.dart → fvm dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/app_icon.png
+  adaptive_icon_background: "#17202E"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
+  remove_alpha_ios: true
