@@ -58,6 +58,16 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 글꼴 라이선스 전문 (앱의 오픈소스 라이선스 화면에 등록)
+  assets:
+    - assets/licenses/
+
+  # Noto Sans KR 가변 글꼴: 파일 하나에 모든 굵기(100~900)가 들어 있다. 원본 _shared/fonts/NotoSansKR
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Variable.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
