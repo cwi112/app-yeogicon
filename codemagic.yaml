@@ -1,0 +1,39 @@
+# Codemagic 빌드 설정. iOS는 Mac이 없어서 여기서 빌드해 TestFlight로 올린다.
+# 비밀 값(API 키·인증서)은 이 파일에 적지 않고 Codemagic 화면에 등록한다.
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    # Codemagic → Team settings → Team integrations → Developer Portal 에 등록한 App Store Connect API 키 이름
+    integrations:
+      app_store_connect: yeogicon_asc
+    environment:
+      flutter: stable
+      xcode: latest
+      # Codemagic → Team settings → Code signing identities 에 등록한 배포 인증서·프로필을 자동으로 고른다
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.yeogicon
+    # 자동 실행 없음: Codemagic 화면에서 Start new build를 눌러 수동으로 실행
+    scripts:
+      - name: .env 만들기
+        # 서버 주소가 생기면 Codemagic Environment variables에 API_BASE_URL을 넣는다. 지금은 비어 있어도 된다
+        script: echo "API_BASE_URL=${API_BASE_URL:-}" > .env
+      - name: 패키지 받기
+        script: flutter pub get
+      - name: 서명 프로필 적용
+        script: xcode-project use-profiles
+      - name: IPA 빌드
+        # 빌드 번호는 Codemagic 빌드 횟수를 쓴다 (TestFlight는 같은 번호를 다시 받지 않음)
+        script: |
+          flutter build ipa --release \
+            --dart-define-from-file=.env \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
