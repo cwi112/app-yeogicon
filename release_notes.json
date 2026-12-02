@@ -1,0 +1,10 @@
+[
+  {
+    "language": "ko",
+    "text": "1.0.0 · 첫 테스트 빌드\n\n[들어 있는 기능]\n• 기프티콘 목록 (전체 · 쓸 수 있음 · 사용함 · 기한 지남)\n• 바코드 보기 (화면 밝기 자동 최대)\n• 바코드를 띄웠다가 닫으면 사용했는지 묻기\n\n[이렇게 써 봐 주세요]\n1. 목록을 옆으로 밀어 탭 이동\n2. 기프티콘을 눌러 바코드를 5초 이상 띄운 뒤 뒤로 가기\n3. 사용했어요를 눌러 사용함으로 옮겨지는지 확인"
+  },
+  {
+    "language": "en-US",
+    "text": "1.0.0 · First test build\n\n[INCLUDED]\n• Gifticon list with tabs\n• Barcode view with max brightness\n• Asks whether you used it when leaving the barcode"
+  }
+]

@@ -41,7 +41,7 @@ flutter run
 
 ## 배포
 
-iOS 배포(Codemagic → TestFlight): [docs/DEPLOY.md](docs/DEPLOY.md). `v1.0.0` 같은 태그를 push하면 자동으로 빌드해 올립니다.
+iOS 배포(Codemagic → TestFlight): [docs/DEPLOY.md](docs/DEPLOY.md). `.\scripts\release.ps1 1.0.0`으로 버전을 올리고 태그를 push하면 자동으로 빌드해 올립니다. 업데이트 소식은 [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md).
 
 ## 보안
 
