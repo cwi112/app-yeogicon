@@ -8,8 +8,11 @@ enum AppButtonTone {
   /// 짙은 남색 바탕, 흰 글자. 화면의 주요 동작 하나
   primary,
 
-  /// 흰 바탕, 남색 글자. 보조 동작
+  /// 흰 바탕, 남색 글자. 회색 화면 위의 보조 동작
   surface,
+
+  /// 연회색 바탕, 남색 글자. 흰 카드·창 안의 보조 동작
+  secondary,
 }
 
 /// 앱 공통 버튼. 높이 54, 아이콘과 글자는 가로·세로 가운데 정렬
@@ -36,6 +39,7 @@ class AppButton extends StatelessWidget {
     final (background, foreground) = switch (tone) {
       AppButtonTone.primary => (AppColors.primary, AppColors.paper),
       AppButtonTone.surface => (AppColors.paper, AppColors.primary),
+      AppButtonTone.secondary => (AppColors.canvas, AppColors.primary),
     };
     final radius = BorderRadius.circular(AppDimens.radiusButton);
     final text = label;

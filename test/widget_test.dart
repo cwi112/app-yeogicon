@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/core/theme/app_theme.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 
 void main() {
   setUp(Get.reset);
@@ -31,6 +32,48 @@ void main() {
     expect(find.text('사용함 3'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3)); // 안내 메시지가 사라질 때까지
     await tester.pumpAndSettle();
+  });
+
+  group('바코드를 띄웠다가 뒤로 가면 사용 여부를 묻는다', () {
+    Future<void> openAndBack(WidgetTester tester) async {
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('카페 아메리카노 T'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+    }
+
+    final sheet = find.byType(BottomSheet);
+    tearDown(() => GifticonDetailViewModel.askUsedAfter = const Duration(seconds: 5));
+
+    testWidgets('사용했어요 → 사용함으로 옮기고 목록으로', (tester) async {
+      GifticonDetailViewModel.askUsedAfter = Duration.zero;
+      await openAndBack(tester);
+      expect(find.textContaining('사용하셨나요?'), findsOneWidget);
+
+      await tester.tap(find.descendant(of: sheet, matching: find.text('사용했어요')));
+      await tester.pumpAndSettle();
+      expect(find.text('사용함 3'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3)); // 안내 메시지가 사라질 때까지
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('아직이요 → 그대로 두고 목록으로', (tester) async {
+      GifticonDetailViewModel.askUsedAfter = Duration.zero;
+      await openAndBack(tester);
+
+      await tester.tap(find.text('아직이요'));
+      await tester.pumpAndSettle();
+      expect(find.text('사용함 2'), findsOneWidget);
+      expect(find.text('카페 아메리카노 T'), findsOneWidget);
+    });
+
+    testWidgets('잠깐만 열었다 닫으면 묻지 않는다', (tester) async {
+      await openAndBack(tester);
+      expect(find.textContaining('사용하셨나요?'), findsNothing);
+      expect(find.text('사용함 2'), findsOneWidget);
+    });
   });
 
   testWidgets('목록을 옆으로 밀면 전체 → 쓸 수 있음 → 사용함 차례로 넘어간다', (tester) async {

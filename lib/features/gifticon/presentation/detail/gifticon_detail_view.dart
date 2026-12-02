@@ -21,8 +21,18 @@ import 'package:yeogicon/shared/widgets/empty_view.dart';
 class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
   const GifticonDetailView({super.key});
 
+  /// 휴대폰 뒤로 가기·밀어서 뒤로 가기도 바로 나가지 않고 ViewModel의 onBack을 거친다 (사용 여부 묻기)
   @override
-  PreferredSizeWidget? appBar(BuildContext context) => AppTopBar.back(onBack: Get.back);
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) controller.onBack();
+        },
+        child: super.build(context),
+      );
+
+  @override
+  PreferredSizeWidget? appBar(BuildContext context) => AppTopBar.back(onBack: controller.onBack);
 
   @override
   Color? pageColor(BuildContext context) => AppColors.canvas;
