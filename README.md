@@ -29,7 +29,7 @@
 ## 앱 정보
 
 - 앱 이름: 여기콘
-- 번들 ID: `app.yeogicon`
+- 번들 ID: `com.yeogicon.app`
 - 플랫폼: Android, iOS
 
 ## 시작하기
@@ -38,6 +38,10 @@
 flutter pub get
 flutter run
 ```
+
+## 배포
+
+iOS 배포(Codemagic → TestFlight): [docs/DEPLOY.md](docs/DEPLOY.md). `v1.0.0` 같은 태그를 push하면 자동으로 빌드해 올립니다.
 
 ## 보안
 

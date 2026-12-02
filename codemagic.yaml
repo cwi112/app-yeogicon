@@ -1,43 +1,77 @@
-# Codemagic 빌드 설정. iOS는 Mac이 없어서 여기서 빌드해 TestFlight로 올린다.
-# 비밀 값(API 키·인증서)은 이 파일에 적지 않고 Codemagic 화면에 등록한다.
+# Codemagic: Mac 없이 iOS 앱을 빌드해 TestFlight에 올린다. 처음 설정과 배포 방법은 docs/DEPLOY.md.
+# (app-menu-random과 같은 방식)
+#
+# | 워크플로 | 언제 | 하는 일 |
+# |---|---|---|
+# | ios-testflight | v* 태그 push, 또는 Codemagic 화면에서 수동 실행 | 테스트 → IPA → TestFlight 업로드 |
+#
+# 사전 준비 (Codemagic 웹, 한 번만 — maeum_book에서 이미 한 것은 그대로 같이 쓴다):
+#   - App Store Connect API 키: Settings → Integrations → Developer Portal, 이름 maeum_book_asc (팀 키라 앱마다 새로 만들 필요 없음)
+#   - iOS 서명: Code signing identities에 Apple Distribution 인증서(기존 것) + 이 앱의 App Store 프로파일
+
 workflows:
   ios-testflight:
     name: iOS TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
-    # App Store Connect 팀 키(이름 codemagic). Codemagic에는 maeum_book_asc 로 등록돼 있고 다른 앱과 같이 쓴다
+
+    # v로 시작하는 태그(v1.0.0 등)가 push되면 자동 실행. Codemagic 화면에서 수동 실행도 가능.
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+
     integrations:
       app_store_connect: maeum_book_asc
+
     environment:
-      flutter: stable
-      xcode: latest
-      # Codemagic → Team settings → Code signing identities 에 등록한 배포 인증서·프로필을 자동으로 고른다
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.yeogicon.app
-    # 자동 실행 없음: Codemagic 화면에서 Start new build를 눌러 수동으로 실행
+      vars:
+        # 앱의 Apple ID (App Store Connect → 앱 → 앱 정보 → "Apple ID", 숫자 10자리 정도).
+        # 빌드 번호를 "이미 올라간 최신 번호 + 1"로 맞추는 데 쓴다. 0이면 pubspec.yaml의 번호를 그대로 쓴다.
+        # ⚠️ 빈칸("")으로 두면 Codemagic이 설정 파일 전체를 거부한다. 모르면 0으로 둔다.
+        APP_STORE_APPLE_ID: 0
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+
     scripts:
       - name: .env 만들기
-        # 서버 주소가 생기면 Codemagic Environment variables에 API_BASE_URL을 넣는다. 지금은 비어 있어도 된다
+        # 서버 주소가 생기면 Codemagic Environment variables에 API_BASE_URL을 넣고 scripts/ci/write_env.sh로 바꾼다.
+        # 지금은 서버가 없어 빈 값으로 만든다.
         script: echo "API_BASE_URL=${API_BASE_URL:-}" > .env
-      - name: 패키지 받기
+      - name: 패키지 설치
         script: flutter pub get
       - name: 테스트
         script: flutter test
-      - name: 서명 프로필 적용
+      - name: Xcode 프로젝트에 서명 프로파일 적용
         script: xcode-project use-profiles
+      - name: 빌드 번호 정하기
+        # pubspec 번호와 "이미 올라간 번호 + 1" 중 큰 값 → 같은 번호로 올려 거절되는 일을 막는다.
+        script: |
+          BUILD_NUMBER=$(bash scripts/ci/next_build_number.sh)
+          echo "빌드 번호: $BUILD_NUMBER"
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> $CM_ENV
       - name: IPA 빌드
-        # 빌드 번호는 Codemagic 빌드 횟수를 쓴다 (TestFlight는 같은 번호를 다시 받지 않음)
+        # 버전 이름은 pubspec.yaml의 version(예: 1.0.0+1)의 앞부분을 그대로 쓴다.
         script: |
           flutter build ipa --release \
             --dart-define-from-file=.env \
             --build-number=$BUILD_NUMBER \
             --export-options-plist=/Users/builder/export_options.plist
+
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+
     publishing:
       app_store_connect:
         auth: integration
-        # false: 올리기만 한다. 내부 테스터(본인)는 TestFlight에서 바로 받을 수 있다
+        # false: App Store Connect에 업로드만 → 내부 테스터는 TestFlight에서 바로 받을 수 있다.
+        # 외부 테스터에게도 주려면 true. 그 전에 App Store Connect → TestFlight → 테스트 정보
+        # (피드백 이메일, 심사 담당자 연락처)를 채워야 한다. 비어 있으면 post-processing 실패로 끝난다.
         submit_to_testflight: false
