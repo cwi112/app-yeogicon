@@ -23,9 +23,9 @@ definitions:
       bundle_identifier: com.yeogicon.app
     # 앱의 Apple ID(App Store Connect → 앱 → 앱 정보 → "Apple ID"). 빌드 번호를 이미 올라간 최신 번호 + 1로 맞추는 데 쓴다.
     #   번호를 못 읽으면 pubspec 값을 쓴다. (scripts/ci/next_build_number.sh)
-    #   ⚠️ 값을 빈칸("")으로 두면 Codemagic이 설정 파일 전체를 거부한다. 모르면 0.
+    #   ⚠️ 값을 빈칸("")으로 두면 Codemagic이 설정 파일 전체를 거부한다.
     vars:
-      APP_STORE_APPLE_ID: 0
+      APP_STORE_APPLE_ID: 6841963516
     flutter: stable
     xcode: latest
     cocoapods: default
