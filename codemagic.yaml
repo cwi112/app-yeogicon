@@ -14,7 +14,7 @@ workflows:
       # Codemagic → Team settings → Code signing identities 에 등록한 배포 인증서·프로필을 자동으로 고른다
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: app.yeogicon
+        bundle_identifier: com.yeogicon.app
     # 자동 실행 없음: Codemagic 화면에서 Start new build를 눌러 수동으로 실행
     scripts:
       - name: .env 만들기

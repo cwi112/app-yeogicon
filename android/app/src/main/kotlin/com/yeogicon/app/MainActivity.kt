@@ -1,4 +1,4 @@
-package app.yeogicon
+package com.yeogicon.app
 
 import io.flutter.embedding.android.FlutterActivity
 
