@@ -5,9 +5,9 @@ workflows:
     name: iOS TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
-    # Codemagic → Team settings → Team integrations → Developer Portal 에 등록한 App Store Connect API 키 이름
+    # App Store Connect 팀 키(이름 codemagic). Codemagic에는 maeum_book_asc 로 등록돼 있고 다른 앱과 같이 쓴다
     integrations:
-      app_store_connect: yeogicon_asc
+      app_store_connect: maeum_book_asc
     environment:
       flutter: stable
       xcode: latest
@@ -22,6 +22,8 @@ workflows:
         script: echo "API_BASE_URL=${API_BASE_URL:-}" > .env
       - name: 패키지 받기
         script: flutter pub get
+      - name: 테스트
+        script: flutter test
       - name: 서명 프로필 적용
         script: xcode-project use-profiles
       - name: IPA 빌드
@@ -33,7 +35,9 @@ workflows:
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # false: 올리기만 한다. 내부 테스터(본인)는 TestFlight에서 바로 받을 수 있다
+        submit_to_testflight: false
