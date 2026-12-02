@@ -7,6 +7,7 @@ import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository
 import 'package:yeogicon/shared/feedback/app_toast.dart';
 
 enum GifticonTab {
+  all('전체'),
   available('쓸 수 있음'),
   used('사용함'),
   expired('기한 지남');
@@ -27,6 +28,13 @@ class GifticonListViewModel extends BaseViewModel with GetSingleTickerProviderSt
   /// 탭 머리와 밀어서 넘기는 목록이 함께 쓰는 탭 위치
   late final TabController tabController;
 
+  /// 추가 버튼을 보여 줄지. 목록을 내리면 아래로 숨기고 올리면 다시 보여 준다.
+  final addVisible = true.obs;
+
+  void hideAdd() => addVisible.value = false;
+
+  void showAdd() => addVisible.value = true;
+
   @override
   void onInit() {
     super.onInit();
@@ -42,6 +50,7 @@ class GifticonListViewModel extends BaseViewModel with GetSingleTickerProviderSt
   DateTime get today => _repository.today;
 
   bool _inTab(Gifticon g, GifticonTab t) => switch (t) {
+        GifticonTab.all => true,
         GifticonTab.available => g.isUsable(today),
         GifticonTab.used => g.isUsed,
         GifticonTab.expired => g.isExpired(today),
@@ -49,8 +58,18 @@ class GifticonListViewModel extends BaseViewModel with GetSingleTickerProviderSt
 
   int countOf(GifticonTab t) => _repository.items.where((g) => _inTab(g, t)).length;
 
-  /// 탭 [t]의 기프티콘. 쓸 수 있음은 만료가 가까운 순, 나머지는 최근 순
+  /// 탭 [t]의 기프티콘.
+  /// - 쓸 수 있음: 만료가 가까운 순
+  /// - 사용함·기한 지남: 최근 순
+  /// - 전체: 쓸 수 있음 → 기한 지남 → 사용함 차례로 이어 붙임 (지금 챙길 것이 위로)
   List<Gifticon> itemsOf(GifticonTab t) {
+    if (t == GifticonTab.all) {
+      return [
+        ...itemsOf(GifticonTab.available),
+        ...itemsOf(GifticonTab.expired),
+        ...itemsOf(GifticonTab.used),
+      ];
+    }
     final list = _repository.items.where((g) => _inTab(g, t)).toList()
       ..sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
     return t == GifticonTab.available ? list : list.reversed.toList();

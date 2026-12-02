@@ -12,6 +12,10 @@ abstract final class DateText {
   /// 12월 5일
   static String monthDay(DateTime d) => '${d.month}월 ${d.day}일';
 
+  /// [today]와 같은 해면 12월 5일, 다른 해면 2028년 1월 6일
+  static String monthDayOrYear(DateTime d, DateTime today) =>
+      d.year == today.year ? monthDay(d) : yearMonthDay(d);
+
   /// 2026년 12월 5일
   static String yearMonthDay(DateTime d) => '${d.year}년 ${d.month}월 ${d.day}일';
 

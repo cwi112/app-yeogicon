@@ -65,6 +65,8 @@ class GifticonRepository {
       sample('4', 'CU', '모바일 상품권 1만원', 10, GifticonCategory.store),
       sample('5', '투썸플레이스', '스트로베리 초콜릿 생크림', 10, GifticonCategory.dessert),
       sample('6', 'GS25', '모바일 상품권 5천원', 49, GifticonCategory.store),
+      sample('10', '교보문고', '기프트카드 2만원', 150, GifticonCategory.other),
+      sample('11', '올리브영', '기프트카드 3만원', 400, GifticonCategory.store),
       sample('7', '메가MGC커피', '아이스 아메리카노', 20, GifticonCategory.cafe, used: true),
       sample('8', '맘스터치', '싸이버거 세트', 15, GifticonCategory.food, used: true),
       sample('9', '이디야커피', '카페라떼 R', -2, GifticonCategory.cafe),

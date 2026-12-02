@@ -7,9 +7,10 @@ import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/features/gifticon/presentation/list/gifticon_list_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_strip.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_coupon_card.dart';
-import 'package:yeogicon/shared/widgets/app_button.dart';
+import 'package:yeogicon/shared/widgets/app_floating_button.dart';
 import 'package:yeogicon/shared/widgets/app_tab_bar.dart';
 import 'package:yeogicon/shared/widgets/empty_view.dart';
+import 'package:yeogicon/shared/widgets/scroll_direction_watcher.dart';
 
 /// 홈: 첫 문장 → 2주 막대 → 밀어서 넘기는 탭(쓸 수 있음 · 사용함 · 기한 지남), 아래에 추가 버튼
 ///
@@ -25,10 +26,12 @@ class GifticonListView extends BaseView<GifticonListViewModel> {
 
   @override
   Widget body(BuildContext context) {
-    // 추가 버튼은 목록 위에 띄우지 않고 아래 고정 영역에 둔다 (카드가 버튼 사이로 비치지 않게)
-    return Column(
+    // 추가 버튼은 목록 위에 따로 띄운다. 목록을 내리면 아래로 사라지고, 올리면 다시 올라온다.
+    return Stack(
       children: [
-        Expanded(
+        ScrollDirectionWatcher(
+          onScrollDown: controller.hideAdd,
+          onScrollUp: controller.showAdd,
           child: NestedScrollView(
             headerSliverBuilder: (context, _) => [
               SliverToBoxAdapter(child: _Header(onBell: controller.openNotifications)),
@@ -55,9 +58,18 @@ class GifticonListView extends BaseView<GifticonListViewModel> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 8, AppDimens.pageGutter, 12),
-          child: AppButton(label: '기프티콘 추가', icon: Icons.add_rounded, onPressed: controller.openAdd),
+        Positioned(
+          left: AppDimens.pageGutter,
+          right: AppDimens.pageGutter,
+          bottom: 16,
+          child: Obx(
+            () => AppFloatingButton(
+              visible: controller.addVisible.value,
+              label: '기프티콘 추가',
+              icon: Icons.add_rounded,
+              onPressed: controller.openAdd,
+            ),
+          ),
         ),
       ],
     );
@@ -111,7 +123,8 @@ class _TabPage extends StatelessWidget {
               SliverFillRemaining(hasScrollBody: false, child: _EmptyTab(tab: tab))
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 4, AppDimens.pageGutter, 16),
+                // 맨 아래 카드가 떠 있는 추가 버튼에 가리지 않게 버튼 높이만큼 더 띄운다
+                padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 4, AppDimens.pageGutter, 88),
                 sliver: SliverList.separated(
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const Height(10),
@@ -183,6 +196,7 @@ class _EmptyTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, title, description) = switch (tab) {
+      GifticonTab.all => (Icons.confirmation_number_outlined, '아직 등록한 기프티콘이 없어요', '받은 기프티콘 이미지를 추가해 보세요'),
       GifticonTab.available => (Icons.confirmation_number_outlined, '쓸 수 있는 기프티콘이 없어요', '받은 기프티콘 이미지를 추가해 보세요'),
       GifticonTab.used => (Icons.check_circle_outline_rounded, '사용한 기프티콘이 없어요', null),
       GifticonTab.expired => (Icons.event_busy_rounded, '기한이 지난 기프티콘이 없어요', null),

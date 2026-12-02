@@ -5,6 +5,7 @@ import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_style.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/remaining_text.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/shared/widgets/coupon_shape.dart';
 
@@ -47,7 +48,7 @@ class GifticonCouponCard extends StatelessWidget {
                       Text(gifticon.shop, style: AppTextStyles.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(gifticon.name,
                           style: AppTextStyles.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text('${DateText.monthDay(gifticon.expiresAt)}까지', style: AppTextStyles.caption),
+                      Text('${DateText.monthDayOrYear(gifticon.expiresAt, today)}까지', style: AppTextStyles.caption),
                     ],
                   ),
                 ),
@@ -65,11 +66,13 @@ class GifticonCouponCard extends StatelessWidget {
     final days = gifticon.daysLeft(today);
     if (days < 0) return '기한 지남';
     if (days == 0) return '오늘까지';
-    return '$days일 남음';
+    return '${RemainingText.long(days)} 남음';
   }
 }
 
-/// 떼는 부분: 위 작은 이름표, 아래 큰 숫자(또는 짧은 말). 모두 가운데 정렬
+/// 떼는 부분: 위 작은 이름표, 아래 큰 숫자(+작은 단위) 또는 짧은 말. 모두 가운데 정렬
+///
+/// 남은 날이 길면 개월·년으로 줄여 쓴다(RemainingText). 그래도 칸보다 길면 글자를 줄여 맞춘다.
 class _Stub extends StatelessWidget {
   const _Stub({required this.gifticon, required this.today, required this.color});
 
@@ -80,22 +83,36 @@ class _Stub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = gifticon.daysLeft(today);
-    final (String top, String main, bool isNumber) = switch (gifticon) {
-      Gifticon(isUsed: true) => ('', '사용함', false),
-      _ when days < 0 => ('기한', '지남', false),
-      _ when days == 0 => ('오늘', '까지', false),
-      _ => ('남은 날', '$days', true),
+    final (String top, String main, String unit, bool isNumber) = switch (gifticon) {
+      Gifticon(isUsed: true) => ('', '사용함', '', false),
+      _ when days < 0 => ('기한', '지남', '', false),
+      _ when days == 0 => ('오늘', '까지', '', false),
+      _ => (RemainingText.stubLabel(days), RemainingText.short(days).$1, RemainingText.short(days).$2, true),
     };
-    final mainStyle = isNumber ? AppTextStyles.stubNumber : AppTextStyles.title;
+    final mainStyle = (isNumber ? AppTextStyles.stubNumber : AppTextStyles.title).copyWith(color: color);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        if (top.isNotEmpty)
-          Text(top, textAlign: TextAlign.center, style: AppTextStyles.tiny.copyWith(color: color)),
-        Text(main, textAlign: TextAlign.center, style: mainStyle.copyWith(color: color)),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (top.isNotEmpty)
+            Text(top, textAlign: TextAlign.center, style: AppTextStyles.tiny.copyWith(color: color)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: main),
+                if (unit.isNotEmpty)
+                  TextSpan(text: unit, style: AppTextStyles.label.copyWith(color: color, fontWeight: FontWeight.w700)),
+              ]),
+              textAlign: TextAlign.center,
+              style: mainStyle,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

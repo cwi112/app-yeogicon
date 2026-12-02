@@ -9,6 +9,7 @@ import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_style.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/remaining_text.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/shared/widgets/app_button.dart';
 import 'package:yeogicon/shared/widgets/app_card.dart';
@@ -118,8 +119,10 @@ class _TicketTop extends StatelessWidget {
       Gifticon(isUsed: true) => ('', '사용한 기프티콘이에요'),
       _ when days < 0 => ('${-days}일', '지났어요'),
       _ when days == 0 => ('오늘', '까지예요'),
-      _ => ('$days일', '남았어요'),
+      _ => (RemainingText.long(days), '남았어요'),
     };
+    // 개월·년으로 줄여 쓴 경우 날짜 줄에 정확한 날 수를 덧붙인다
+    final exactDays = days > 0 && !RemainingText.isDays(days) && !gifticon.isUsed ? ' ($days일)' : '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
@@ -142,14 +145,21 @@ class _TicketTop extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               if (big.isNotEmpty) ...[
-                Text(big, style: AppTextStyles.bigNumber.copyWith(color: style.color)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(big, style: AppTextStyles.bigNumber.copyWith(color: style.color)),
+                  ),
+                ),
                 const Width(8),
               ],
               Text(small, style: AppTextStyles.bodyStrong.copyWith(color: style.color)),
             ],
           ),
           const Height(6),
-          Text('${DateText.full(gifticon.expiresAt)}까지', style: AppTextStyles.label.copyWith(color: AppColors.muted)),
+          Text('${DateText.full(gifticon.expiresAt)}까지$exactDays',
+              style: AppTextStyles.label.copyWith(color: AppColors.muted)),
         ],
       ),
     );
