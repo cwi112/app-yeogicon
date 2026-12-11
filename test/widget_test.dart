@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:yeogicon/app/app.dart';
+import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/theme/app_theme.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
+import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 
 void main() {
   setUp(Get.reset);
@@ -144,6 +146,51 @@ void main() {
     final today = DateTime.now();
     final expected = DateTime(today.year, today.month, today.day).add(const Duration(days: 90));
     expect(find.text(DateText.full(expected)), findsOneWidget);
+  });
+
+  testWidgets('기프티콘 추가 창이 올라오는 동안 뒤 화면은 움직이지 않는다 (오른쪽 검은 틈 없음)', (tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    final home = find.text('카페 아메리카노 T').first; // 추가 화면 예시 글자와 겹치지 않게 홈 쪽만
+    final before = tester.getTopLeft(home);
+
+    await tester.tap(find.byTooltip('기프티콘 추가'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150)); // 올라오는 중간
+    expect(tester.getTopLeft(home), before);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('달력에서 90일을 골랐다가 직접 고르기를 누르면 고른 날이 풀린다', (tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('기프티콘 추가'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('마지막 날 고르기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('90일'));
+    await tester.pumpAndSettle();
+    expect(find.text('90일 남음'), findsOneWidget);
+
+    await tester.tap(find.text('직접 고르기'));
+    await tester.pumpAndSettle();
+    expect(find.text('날짜를 골라 주세요'), findsOneWidget);
+    final today = DateTime.now();
+    expect(find.text('${today.year}년 ${today.month}월'), findsOneWidget);
+  });
+
+  testWidgets('바코드 화면에서 근처 매장을 누르면 주변 매장 탭으로 간다', (tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('카페 아메리카노 T'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('근처 매장'));
+    await tester.pumpAndSettle();
+    expect(find.text('근처 매장'), findsNothing); // 바코드 화면이 닫혔다
+    expect(Get.find<ShellViewModel>().index.value, NearbyViewModel.tab);
+    expect(Get.find<NearbyViewModel>().filter.value, '스타벅스');
   });
 
   testWidgets('킷 화면 안의 글자에도 앱 기본 글꼴이 적용된다', (tester) async {

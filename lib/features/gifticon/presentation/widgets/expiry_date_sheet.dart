@@ -62,6 +62,12 @@ class _SheetState extends State<_Sheet> {
     _month = DateTime(d.year, d.month);
   });
 
+  /// 직접 고르기: 고른 날을 풀고 오늘이 있는 달로 돌아간다
+  void _clear() => setState(() {
+    _selected = null;
+    _month = DateTime(widget.today.year, widget.today.month);
+  });
+
   void _moveMonth(int delta) => setState(() => _month = DateTime(_month.year, _month.month + delta));
 
   _Quick get _quick {
@@ -105,7 +111,7 @@ class _SheetState extends State<_Sheet> {
                     on: q == _quick,
                     onTap: () {
                       final d = q.dateFrom(widget.today);
-                      if (d != null) _select(d);
+                      d == null ? _clear() : _select(d);
                     },
                   ),
               ],

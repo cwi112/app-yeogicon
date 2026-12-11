@@ -17,22 +17,22 @@ class ShellView extends BaseView<ShellViewModel> {
   static const _items = [
     AppBottomNavItem(
       label: '내 기프티콘',
-      icon: Icons.confirmation_number_outlined,
-      activeIcon: Icons.confirmation_number,
-      symbol: 'ticket',
-      activeSymbol: 'ticket.fill',
+      icon: CupertinoIcons.gift,
+      activeIcon: CupertinoIcons.gift_fill,
+      symbol: 'giftcard',
+      activeSymbol: 'giftcard.fill',
     ),
     AppBottomNavItem(
       label: '주변 매장',
-      icon: Icons.place_outlined,
-      activeIcon: Icons.place,
-      symbol: 'mappin.and.ellipse',
-      activeSymbol: 'mappin.and.ellipse',
+      icon: Icons.map_outlined,
+      activeIcon: Icons.map_rounded,
+      symbol: 'map',
+      activeSymbol: 'map.fill',
     ),
     AppBottomNavItem(
       label: '설정',
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings,
+      icon: CupertinoIcons.gear_alt,
+      activeIcon: CupertinoIcons.gear_alt_fill,
       symbol: 'gearshape',
       activeSymbol: 'gearshape.fill',
     ),
@@ -50,21 +50,19 @@ class ShellView extends BaseView<ShellViewModel> {
 
   @override
   Widget body(BuildContext context) => Stack(
-        children: [
-          Obx(
-            () => IndexedStack(
-              index: controller.index.value,
-              children: const [GifticonListView(), NearbyView(), SettingsView()],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Obx(
-              () => AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select),
-            ),
-          ),
-        ],
-      );
+    children: [
+      Obx(
+        () => IndexedStack(
+          index: controller.index.value,
+          children: const [GifticonListView(), NearbyView(), SettingsView()],
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Obx(() => AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select)),
+      ),
+    ],
+  );
 }
