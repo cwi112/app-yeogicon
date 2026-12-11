@@ -1,6 +1,7 @@
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
+import 'package:yeogicon/core/theme/app_shadows.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
@@ -34,20 +35,23 @@ class GifticonGroupCard extends StatelessWidget {
               ],
             ),
           ),
-        Material(
-          color: AppColors.paper,
-          borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: AppColors.divider),
-                  _Row(gifticon: items[i], today: today, onTap: () => onTap(items[i])),
+        DecoratedBox(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppDimens.radiusTicket), boxShadow: AppShadows.card),
+          child: Material(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0)
+                      const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: AppColors.divider),
+                    _Row(gifticon: items[i], today: today, onTap: () => onTap(items[i])),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

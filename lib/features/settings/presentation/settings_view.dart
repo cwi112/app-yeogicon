@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
+import 'package:yeogicon/core/theme/app_shadows.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/features/settings/presentation/settings_view_model.dart';
@@ -69,7 +70,11 @@ class _Stats extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(AppDimens.radiusTicket)),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+        boxShadow: AppShadows.card,
+      ),
       child: IntrinsicHeight(
         child: Row(
           children: [

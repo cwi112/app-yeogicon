@@ -1,5 +1,6 @@
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
+import 'package:yeogicon/core/theme/app_shadows.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 
@@ -11,17 +12,20 @@ class AppFieldGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.paper,
-      borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.divider),
-            children[i],
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppDimens.radiusTicket), boxShadow: AppShadows.card),
+      child: Material(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.divider),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/presentation/list/gifticon_list_view_model.dart';
+import 'package:yeogicon/features/nearby/data/kakao_place_api.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 import 'package:yeogicon/features/settings/presentation/settings_view_model.dart';
 
@@ -12,7 +13,7 @@ class ShellBinding extends BaseBinding {
   void dependencies() {
     lazy(() => ShellViewModel());
     lazy(() => GifticonListViewModel(Get.find<GifticonRepository>()));
-    lazy(() => NearbyViewModel(Get.find<ShellViewModel>().index));
+    lazy(() => NearbyViewModel(Get.find<ShellViewModel>().index, Get.find<GifticonRepository>(), KakaoPlaceApi()));
     lazy(() => SettingsViewModel(Get.find<GifticonRepository>()));
   }
 }

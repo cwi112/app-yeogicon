@@ -15,14 +15,14 @@
 # 사전 준비 (Codemagic 웹에서 한 번만 — 팀 공용은 마음북에서 이미 함):
 #   - App Store Connect API 키: Settings → Integrations → Developer Portal, 이름 maeum_book_asc (팀 키, 같이 씀)
 #   - iOS 서명: Code signing identities에 Apple Distribution 인증서(팀 공용) + 이 앱의 프로파일 yeogicon_appstore
-#   - 앱 연결 값: Environment variables → 그룹 app_env 에 NAVER_MAP_CLIENT_ID (.env.example)
+#   - 앱 연결 값: Environment variables → 그룹 app_env 에 NAVER_MAP_CLIENT_ID, KAKAO_REST_API_KEY (.env.example)
 
 definitions:
   ios_environment: &ios_environment
     ios_signing:
       distribution_type: app_store
       bundle_identifier: com.yeogicon.app
-    # 앱 연결 값(.env를 만들 재료): NAVER_MAP_CLIENT_ID (.env.example)
+    # 앱 연결 값(.env를 만들 재료): NAVER_MAP_CLIENT_ID, KAKAO_REST_API_KEY (.env.example)
     groups:
       - app_env
     # 앱의 Apple ID(App Store Connect → 앱 → 앱 정보 → "Apple ID"). 빌드 번호를 이미 올라간 최신 번호 + 1로 맞추는 데 쓴다.
