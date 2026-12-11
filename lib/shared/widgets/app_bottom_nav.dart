@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
+import 'package:flutter/foundation.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
@@ -45,7 +46,9 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (PlatformVersion.shouldUseNativeGlass) {
+    // iOS 앱일 때만 진짜 유리를 쓴다. shouldUseNativeGlass만 보면 Mac에서 돌리는 테스트(Codemagic)도
+    // "macOS 26 이상"으로 잡혀 네이티브 바를 띄우다 실패한다.
+    if (defaultTargetPlatform == TargetPlatform.iOS && PlatformVersion.shouldUseNativeGlass) {
       return SafeArea(
         top: false,
         child: CNTabBar(
