@@ -10,6 +10,9 @@ abstract final class AppEnv {
   /// 네이버 지도 Client ID (네이버 클라우드 콘솔 → Maps → Application → 인증 정보)
   static const String naverMapClientId = String.fromEnvironment('NAVER_MAP_CLIENT_ID');
 
+  /// 카카오 로컬(장소 검색) REST API 키 (카카오 디벨로퍼스 → 앱 → 플랫폼 키 → REST API 키)
+  static const String kakaoRestApiKey = String.fromEnvironment('KAKAO_REST_API_KEY');
+
   static void ensureConfigured() {
     final missing = <String>[
       if (apiBaseUrl.isEmpty) 'API_BASE_URL',

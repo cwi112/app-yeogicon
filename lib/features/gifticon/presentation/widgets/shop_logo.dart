@@ -12,6 +12,9 @@ class ShopLogo extends StatelessWidget {
   /// 종류 색. 바코드 화면 바탕에도 쓴다
   static Color colorOf(GifticonCategory category) => _style(category).$2;
 
+  /// 종류 아이콘. 지도 핀에도 쓴다
+  static IconData iconOf(GifticonCategory category) => _style(category).$1;
+
   static (IconData, Color) _style(GifticonCategory category) => switch (category) {
     GifticonCategory.cafe => (Icons.coffee_rounded, AppColors.cafe),
     GifticonCategory.dessert => (Icons.icecream_rounded, AppColors.dessert),

@@ -48,9 +48,23 @@ class MyLocationMarker {
 ///
 /// 기본 추적기는 모드가 바뀔 때마다 파란 기본 아이콘으로 되돌리므로 그 뒤에 다시 입힌다.
 class YeogiconLocationTracker extends NDefaultMyLocationTracker {
-  YeogiconLocationTracker({required this.marker});
+  YeogiconLocationTracker({required this.marker, this.onLocated});
 
   final MyLocationMarker marker;
+
+  /// 내 위치를 받을 때마다 (매장까지 거리 계산용)
+  final ValueChanged<NLatLng>? onLocated;
+
+  @override
+  void onLocationChanged(
+    NLatLng latLng,
+    NLocationOverlay locationOverlay,
+    NaverMapController controller,
+    NLocationTrackingMode mode,
+  ) {
+    super.onLocationChanged(latLng, locationOverlay, controller, mode);
+    onLocated?.call(latLng);
+  }
 
   @override
   void onChangeTrackingMode(NLocationOverlay locationOverlay, NLocationTrackingMode mode) {
@@ -64,17 +78,17 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Container(
-          width: 20,
-          height: 20,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.paper, width: 4),
-            boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
-          ),
-        ),
-      );
+    child: Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.paper, width: 4),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
+      ),
+    ),
+  );
 }
 
 /// 위쪽으로 퍼지는 부채꼴. 꼭짓점은 아래 가운데, 위로 갈수록 옅어진다.

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # 꼭 있어야 하는 키 (.env.example과 같게)
-KEYS=(NAVER_MAP_CLIENT_ID)
+KEYS=(NAVER_MAP_CLIENT_ID KAKAO_REST_API_KEY)
 # 아직 서버가 없어 비어 있어도 되는 키
 OPTIONAL_KEYS=(API_BASE_URL)
 
