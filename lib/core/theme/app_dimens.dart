@@ -9,9 +9,9 @@ abstract final class AppDimens {
   static const double radiusCard = 16;
   static const double radiusCoupon = 14;
   static const double radiusTicket = 22;
-  static const double radiusButton = 14;
+  static const double radiusButton = 17;
 
-  static const double buttonHeight = 54;
+  static const double buttonHeight = 56;
   static const double iconSize = 24;
   static const double iconSizeSmall = 18;
 

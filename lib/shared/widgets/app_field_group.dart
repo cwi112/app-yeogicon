@@ -2,9 +2,8 @@ import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
-import 'package:yeogicon/shared/widgets/app_card.dart';
 
-/// 입력칸 여러 줄을 흰 카드 하나에 묶고 줄 사이에 구분선을 넣는다.
+/// 입력칸 여러 줄을 흰 카드 하나에 묶고 줄 사이에 옅은 구분선을 넣는다.
 class AppFieldGroup extends StatelessWidget {
   const AppFieldGroup({super.key, required this.children});
 
@@ -12,12 +11,14 @@ class AppFieldGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Material(
+      color: AppColors.paper,
+      borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.divider),
             children[i],
           ],
         ],
@@ -26,10 +27,11 @@ class AppFieldGroup extends StatelessWidget {
   }
 }
 
-/// 한 줄 입력칸: 왼쪽 이름표 | 가운데 값 | 오른쪽 아이콘. 세 요소 모두 세로 가운데 정렬
+/// 한 칸: 위에 작은 이름표, 아래에 값. 오른쪽에 아이콘(선택)
 ///
-/// [controller]를 주면 글자 입력칸, [onTap]을 주면 누르는 칸(날짜 선택 등)이 된다.
-class AppFieldRow extends StatelessWidget {
+/// [controller]를 주면 글자 입력칸, [onTap]을 주면 누르는 칸(날짜 고르기 등)이 된다.
+/// 글자를 쓰고 있는 칸은 왼쪽에 초록 막대가 생긴다.
+class AppFieldRow extends StatefulWidget {
   const AppFieldRow({
     super.key,
     required this.label,
@@ -38,7 +40,7 @@ class AppFieldRow extends StatelessWidget {
     this.value,
     this.onTap,
     this.keyboardType,
-    this.trailingIcon = Icons.edit_outlined,
+    this.trailingIcon,
     this.highlight,
   }) : assert(controller != null || onTap != null);
 
@@ -46,45 +48,75 @@ class AppFieldRow extends StatelessWidget {
   final TextEditingController? controller;
   final String? hint;
 
-  /// 누르는 칸에 보여 줄 값. 없으면 [hint]를 회색으로 보여 준다.
+  /// 누르는 칸에 보여 줄 값. 없으면 [hint]를 옅은 회색으로 보여 준다.
   final String? value;
   final VoidCallback? onTap;
   final TextInputType? keyboardType;
-  final IconData trailingIcon;
+  final IconData? trailingIcon;
 
   /// 확인이 필요한 칸이면 값과 아이콘을 이 색으로 강조한다.
   final Color? highlight;
 
-  static const double _height = 52;
-  static const double _labelWidth = 76;
+  @override
+  State<AppFieldRow> createState() => _AppFieldRowState();
+}
+
+class _AppFieldRowState extends State<AppFieldRow> {
+  final _focus = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final valueStyle = AppTextStyles.bodyStrong.copyWith(color: highlight ?? AppColors.primary);
-    final hintStyle = AppTextStyles.body.copyWith(color: AppColors.placeholder);
-    final field = controller;
+    final valueStyle = AppTextStyles.field.copyWith(color: widget.highlight ?? AppColors.primary);
+    final hintStyle = AppTextStyles.field.copyWith(color: AppColors.placeholder, fontWeight: FontWeight.w500);
+    final field = widget.controller;
+    final icon = widget.trailingIcon;
 
     final Widget content = field != null
         ? TextField(
             controller: field,
-            keyboardType: keyboardType,
+            focusNode: _focus,
+            keyboardType: widget.keyboardType,
             style: valueStyle,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration.collapsed(hintText: hint, hintStyle: hintStyle),
+            decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: hintStyle),
           )
-        : Text(value ?? hint ?? '', style: value == null ? hintStyle : valueStyle);
+        : Text(widget.value ?? widget.hint ?? '', style: widget.value == null ? hintStyle : valueStyle);
 
     return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: _height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(width: _labelWidth, child: Text(label, style: AppTextStyles.label.copyWith(color: AppColors.muted))),
-            Expanded(child: content),
-            Icon(trailingIcon, size: AppDimens.iconSizeSmall, color: highlight ?? AppColors.muted),
-          ],
+      onTap: widget.onTap ?? _focus.requestFocus,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: _focused ? AppColors.brand : Colors.transparent, width: 3)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 13, 18, 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.label, style: AppTextStyles.fieldLabel),
+                    const SizedBox(height: 3),
+                    content,
+                  ],
+                ),
+              ),
+              if (icon != null) Icon(icon, size: 20, color: widget.highlight ?? AppColors.muted),
+            ],
+          ),
         ),
       ),
     );

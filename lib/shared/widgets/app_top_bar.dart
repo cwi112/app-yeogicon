@@ -10,11 +10,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onLeading,
     required this.leadingLabel,
     this.actions = const [],
+    this.color = AppColors.primary,
   });
 
-  /// 뒤로 가기 버튼
-  factory AppTopBar.back({Key? key, required VoidCallback onBack}) =>
-      AppTopBar(key: key, leadingIcon: Icons.chevron_left_rounded, onLeading: onBack, leadingLabel: '뒤로');
+  /// 뒤로 가기 버튼. 색 바탕 화면에서는 [color]를 흰색으로
+  factory AppTopBar.back({Key? key, required VoidCallback onBack, Color color = AppColors.primary}) =>
+      AppTopBar(key: key, leadingIcon: Icons.chevron_left_rounded, onLeading: onBack, leadingLabel: '뒤로', color: color);
 
   /// 닫기 버튼
   factory AppTopBar.close({Key? key, required VoidCallback onClose}) =>
@@ -24,6 +25,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onLeading;
   final String leadingLabel;
   final List<Widget> actions;
+  final Color color;
 
   static const double height = 52;
 
@@ -44,7 +46,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 onPressed: onLeading,
                 tooltip: leadingLabel,
-                icon: Icon(leadingIcon, size: 28, color: AppColors.primary),
+                icon: Icon(leadingIcon, size: 28, color: color),
               ),
               const Spacer(),
               ...actions,
@@ -66,8 +68,8 @@ class AppTopBarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        onPressed: onPressed,
-        tooltip: label,
-        icon: Icon(icon, size: AppDimens.iconSize, color: AppColors.primary),
-      );
+    onPressed: onPressed,
+    tooltip: label,
+    icon: Icon(icon, size: AppDimens.iconSize, color: AppColors.primary),
+  );
 }

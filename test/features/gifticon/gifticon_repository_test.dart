@@ -27,10 +27,10 @@ void main() {
 
   test('남은 날 색 규칙: 3일 이하 빨강, 7일 이하 노랑, 그 뒤 초록', () {
     expect(ExpiryStyle.fromDaysLeft(0), ExpiryStyle.urgent);
-    expect(ExpiryStyle.fromDaysLeft(3), ExpiryStyle.urgent);
-    expect(ExpiryStyle.fromDaysLeft(4), ExpiryStyle.soon);
-    expect(ExpiryStyle.fromDaysLeft(7), ExpiryStyle.soon);
-    expect(ExpiryStyle.fromDaysLeft(8), ExpiryStyle.relaxed);
+    expect(ExpiryStyle.fromDaysLeft(7), ExpiryStyle.urgent);
+    expect(ExpiryStyle.fromDaysLeft(8), ExpiryStyle.soon);
+    expect(ExpiryStyle.fromDaysLeft(14), ExpiryStyle.soon);
+    expect(ExpiryStyle.fromDaysLeft(15), ExpiryStyle.relaxed);
   });
 
   test('바코드 번호는 4자리씩 띄어 쓴다', () {

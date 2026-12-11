@@ -6,12 +6,13 @@ import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_date_sheet.dart';
 import 'package:yeogicon/shared/widgets/app_button.dart';
-import 'package:yeogicon/shared/widgets/app_card.dart';
 import 'package:yeogicon/shared/widgets/app_field_group.dart';
 import 'package:yeogicon/shared/widgets/app_top_bar.dart';
+import 'package:yeogicon/shared/widgets/dashed_border_box.dart';
 
-/// 기프티콘 추가: 이미지 고르기(다음 단계) + 네 칸 입력 + 저장
+/// 기프티콘 추가: 점선 칸(이미지 고르기, 다음 단계) → 직접 입력 네 칸 → 저장
 class GifticonAddView extends BaseView<GifticonAddViewModel> {
   const GifticonAddView({super.key});
 
@@ -24,30 +25,33 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
   @override
   Widget body(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 0, AppDimens.pageGutter, 16),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
             child: Text('기프티콘 추가', style: AppTextStyles.headline),
           ),
           _ImagePicker(onTap: controller.pickImage),
-          const Height(16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+            child: Text('직접 입력', style: AppTextStyles.groupTitle),
+          ),
           Obx(
             () => AppFieldGroup(
               children: [
-                AppFieldRow(label: '상품명', controller: controller.name, hint: '카페 아메리카노 T'),
                 AppFieldRow(label: '교환처', controller: controller.shop, hint: '스타벅스'),
+                AppFieldRow(label: '상품명', controller: controller.name, hint: '카페 아메리카노 T'),
                 AppFieldRow(
                   label: '유효기간',
-                  hint: '날짜 고르기',
-                  value: controller.expiresAt.value == null ? null : DateText.yearMonthDay(controller.expiresAt.value!),
+                  hint: '마지막 날 고르기',
+                  value: controller.expiresAt.value == null ? null : DateText.full(controller.expiresAt.value!),
                   trailingIcon: Icons.calendar_today_outlined,
-                  onTap: () => _pickDate(context),
+                  onTap: _pickDate,
                 ),
                 AppFieldRow(
-                  label: '바코드',
+                  label: '바코드 번호',
                   controller: controller.barcode,
                   hint: '숫자만 입력',
                   keyboardType: TextInputType.number,
@@ -69,7 +73,9 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
                     child: Icon(Icons.error_outline_rounded, size: 16, color: AppColors.urgent),
                   ),
                   const Width(6),
-                  Expanded(child: Text(message, style: AppTextStyles.label.copyWith(color: AppColors.urgent))),
+                  Expanded(
+                    child: Text(message, style: AppTextStyles.label.copyWith(color: AppColors.urgent)),
+                  ),
                 ],
               ),
             );
@@ -79,29 +85,23 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
     );
   }
 
-  Future<void> _pickDate(BuildContext context) async {
+  Future<void> _pickDate() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final today = controller.today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: controller.expiresAt.value ?? today,
-      firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today.add(const Duration(days: 365 * 5)),
-      helpText: '유효기간 마지막 날',
-    );
+    final picked = await ExpiryDateSheet.show(today: controller.today, initial: controller.expiresAt.value);
     controller.setExpiry(picked);
   }
 
   @override
   Widget? bottomNavigationBar(BuildContext context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 8, AppDimens.pageGutter, 16),
-          child: AppButton(label: '저장', onPressed: controller.save),
-        ),
-      );
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      child: AppButton(label: '저장', onPressed: controller.save),
+    ),
+  );
 }
 
+/// 이미지 고르는 점선 칸. 아이콘과 글자는 가운데 정렬
 class _ImagePicker extends StatelessWidget {
   const _ImagePicker({required this.onTap});
 
@@ -109,31 +109,39 @@ class _ImagePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(14)),
-            child: const Icon(Icons.add_photo_alternate_outlined, size: AppDimens.iconSize, color: AppColors.brand),
-          ),
-          const Width(14),
-          Expanded(
+    return Semantics(
+      button: true,
+      label: '갤러리에서 기프티콘 이미지 고르기',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: DashedBorderBox(
+          color: AppColors.perforation,
+          background: AppColors.paper,
+          radius: AppDimens.radiusTicket + 2,
+          child: SizedBox(
+            height: 168,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('기프티콘 이미지 고르기', style: AppTextStyles.bodyStrong),
-                Text('상품명, 유효기간, 바코드를 읽어 와요', style: AppTextStyles.caption),
+                Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.add_photo_alternate_outlined, size: 26, color: AppColors.brand),
+                ),
+                const Height(10),
+                Text(
+                  '갤러리에서 이미지 고르기',
+                  style: AppTextStyles.bodyStrong.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const Height(2),
+                Text('교환처, 상품명, 유효기간, 바코드를 읽어 와요', style: AppTextStyles.label.copyWith(color: AppColors.muted)),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, size: AppDimens.iconSize, color: AppColors.muted),
-        ],
+        ),
       ),
     );
   }

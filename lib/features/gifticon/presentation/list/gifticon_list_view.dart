@@ -5,16 +5,14 @@ import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/features/gifticon/presentation/list/gifticon_list_view_model.dart';
-import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_strip.dart';
-import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_coupon_card.dart';
-import 'package:yeogicon/shared/widgets/app_floating_button.dart';
-import 'package:yeogicon/shared/widgets/app_tab_bar.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_group_card.dart';
 import 'package:yeogicon/shared/widgets/empty_view.dart';
-import 'package:yeogicon/shared/widgets/scroll_direction_watcher.dart';
+import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
+import 'package:yeogicon/shared/widgets/stub_tab_bar.dart';
 
-/// 홈: 첫 문장 → 2주 막대 → 밀어서 넘기는 탭(쓸 수 있음 · 사용함 · 기한 지남), 아래에 추가 버튼
+/// 홈: 맨 위 로고·알림·추가 → 첫 문장 → 절취선 탭(전체 · 사용 가능 · 사용함 · 만료) → 이번 주 / 이번 달 묶음
 ///
-/// 목록을 올리면 위쪽(첫 문장·막대)은 같이 올라가고 탭 머리는 화면 위에 붙어 남는다.
+/// 목록을 올리면 첫 문장은 같이 올라가고 탭은 화면 위에 붙어 남는다.
 class GifticonListView extends BaseView<GifticonListViewModel> {
   const GifticonListView({super.key});
 
@@ -26,52 +24,27 @@ class GifticonListView extends BaseView<GifticonListViewModel> {
 
   @override
   Widget body(BuildContext context) {
-    // 추가 버튼은 목록 위에 따로 띄운다. 목록을 내리면 아래로 사라지고, 올리면 다시 올라온다.
-    return Stack(
-      children: [
-        ScrollDirectionWatcher(
-          onScrollDown: controller.hideAdd,
-          onScrollUp: controller.showAdd,
-          child: NestedScrollView(
-            headerSliverBuilder: (context, _) => [
-              SliverToBoxAdapter(child: _Header(onBell: controller.openNotifications)),
-              SliverToBoxAdapter(child: Obx(() => _Headline(count: controller.dueThisWeek))),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 16, AppDimens.pageGutter, 10),
-                  child: Obx(() => ExpiryStrip(today: controller.today, counts: controller.stripCounts)),
-                ),
-              ),
-              SliverOverlapAbsorber(
-                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-                sliver: SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _PinnedTabs(
-                    child: Obx(() => AppTabBar(controller: controller.tabController, labels: controller.tabLabels)),
-                  ),
-                ),
-              ),
-            ],
-            body: TabBarView(
-              controller: controller.tabController,
-              children: [for (final t in GifticonTab.values) _TabPage(tab: t, controller: controller)],
-            ),
-          ),
+    return NestedScrollView(
+      headerSliverBuilder: (context, _) => [
+        SliverToBoxAdapter(
+          child: _Header(onBell: controller.openNotifications, onAdd: controller.openAdd),
         ),
-        Positioned(
-          left: AppDimens.pageGutter,
-          right: AppDimens.pageGutter,
-          bottom: 16,
-          child: Obx(
-            () => AppFloatingButton(
-              visible: controller.addVisible.value,
-              label: '기프티콘 추가',
-              icon: Icons.add_rounded,
-              onPressed: controller.openAdd,
+        SliverToBoxAdapter(child: Obx(() => _Headline(count: controller.dueThisWeek))),
+        const SliverToBoxAdapter(child: Height(18)),
+        SliverOverlapAbsorber(
+          handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+          sliver: SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedTabs(
+              child: Obx(() => StubTabBar(controller: controller.tabController, tabs: controller.stubTabs)),
             ),
           ),
         ),
       ],
+      body: TabBarView(
+        controller: controller.tabController,
+        children: [for (final t in GifticonTab.values) _TabPage(tab: t, controller: controller)],
+      ),
     );
   }
 }
@@ -82,7 +55,7 @@ class _PinnedTabs extends SliverPersistentHeaderDelegate {
 
   final Widget child;
 
-  static const double _height = AppTabBar.height + 8;
+  static const double _height = StubTabBar.height + 4;
 
   @override
   double get minExtent => _height;
@@ -92,12 +65,9 @@ class _PinnedTabs extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
-        color: AppColors.canvas,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppDimens.textGutter - 8, 0, AppDimens.textGutter, 8),
-          child: Align(alignment: Alignment.centerLeft, child: child),
-        ),
-      );
+    color: AppColors.canvas,
+    child: Padding(padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 0, AppDimens.pageGutter, 4), child: child),
+  );
 
   @override
   bool shouldRebuild(_PinnedTabs old) => old.child != child;
@@ -114,25 +84,36 @@ class _TabPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Builder(
       builder: (context) => Obx(() {
-        final items = controller.itemsOf(tab);
+        final groups = controller.groupsOf(tab);
         return CustomScrollView(
           key: PageStorageKey(tab),
           slivers: [
             SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
-            if (items.isEmpty)
+            if (groups.isEmpty)
               SliverFillRemaining(hasScrollBody: false, child: _EmptyTab(tab: tab))
             else
               SliverPadding(
-                // 맨 아래 카드가 떠 있는 추가 버튼에 가리지 않게 버튼 높이만큼 더 띄운다
-                padding: const EdgeInsets.fromLTRB(AppDimens.pageGutter, 4, AppDimens.pageGutter, 88),
-                sliver: SliverList.separated(
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const Height(10),
-                  itemBuilder: (_, i) => GifticonCouponCard(
-                    gifticon: items[i],
-                    today: controller.today,
-                    onTap: () => controller.openDetail(items[i]),
-                  ),
+                // 맨 아래 카드가 떠 있는 하단 메뉴에 가리지 않게 그만큼 더 띄운다
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimens.pageGutter,
+                  0,
+                  AppDimens.pageGutter,
+                  AppBottomNav.contentInset,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    for (final (i, (title, items)) in groups.indexed)
+                      Padding(
+                        // 머리 없는 묶음은 탭 바로 아래에서 시작
+                        padding: EdgeInsets.only(top: title == null && i == 0 ? 14 : 0),
+                        child: GifticonGroupCard(
+                          title: title,
+                          items: items,
+                          today: controller.today,
+                          onTap: controller.openDetail,
+                        ),
+                      ),
+                  ],
                 ),
               ),
           ],
@@ -143,22 +124,28 @@ class _TabPage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onBell});
+  const _Header({required this.onBell, required this.onAdd});
 
   final VoidCallback onBell;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppDimens.textGutter, 8, 8, 0),
+      padding: const EdgeInsets.fromLTRB(AppDimens.textGutter, 8, AppDimens.pageGutter, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text.rich(
-            TextSpan(children: [
-              const TextSpan(text: '여기'),
-              TextSpan(text: '콘', style: AppTextStyles.logo.copyWith(color: AppColors.brand)),
-            ]),
+            TextSpan(
+              children: [
+                const TextSpan(text: '여기'),
+                TextSpan(
+                  text: '콘',
+                  style: AppTextStyles.logo.copyWith(color: AppColors.brand),
+                ),
+              ],
+            ),
             style: AppTextStyles.logo,
           ),
           const Spacer(),
@@ -166,6 +153,19 @@ class _Header extends StatelessWidget {
             onPressed: onBell,
             tooltip: '알림',
             icon: const Icon(Icons.notifications_none_rounded, size: AppDimens.iconSize, color: AppColors.primary),
+          ),
+          const Width(2),
+          // 기프티콘 추가: 남색 동그라미 안 흰 + (시안 v6 B)
+          IconButton.filled(
+            onPressed: onAdd,
+            tooltip: '기프티콘 추가',
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              fixedSize: const Size.square(38),
+              minimumSize: const Size.square(38),
+              padding: EdgeInsets.zero,
+            ),
+            icon: const Icon(Icons.add_rounded, size: 22, color: AppColors.paper),
           ),
         ],
       ),
@@ -180,10 +180,21 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = count == 0 ? '일주일 안에 만료되는\n기프티콘이 없어요' : '일주일 안에 쓸\n기프티콘이 $count개 있어요';
+    final text = count == 0
+        ? const TextSpan(text: '이번 주에 사라지는\n기프티콘이 없어요')
+        : TextSpan(
+            children: [
+              const TextSpan(text: '이번 주에 '),
+              TextSpan(
+                text: '$count개',
+                style: AppTextStyles.display.copyWith(color: AppColors.urgent),
+              ),
+              const TextSpan(text: '가\n사라져요'),
+            ],
+          );
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppDimens.textGutter, 6, AppDimens.textGutter, 0),
-      child: Text(text, style: AppTextStyles.display),
+      child: Text.rich(text, style: AppTextStyles.display),
     );
   }
 }
@@ -197,9 +208,9 @@ class _EmptyTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, title, description) = switch (tab) {
       GifticonTab.all => (Icons.confirmation_number_outlined, '아직 등록한 기프티콘이 없어요', '받은 기프티콘 이미지를 추가해 보세요'),
-      GifticonTab.available => (Icons.confirmation_number_outlined, '쓸 수 있는 기프티콘이 없어요', '받은 기프티콘 이미지를 추가해 보세요'),
+      GifticonTab.available => (Icons.confirmation_number_outlined, '사용 가능한 기프티콘이 없어요', '받은 기프티콘 이미지를 추가해 보세요'),
       GifticonTab.used => (Icons.check_circle_outline_rounded, '사용한 기프티콘이 없어요', null),
-      GifticonTab.expired => (Icons.event_busy_rounded, '기한이 지난 기프티콘이 없어요', null),
+      GifticonTab.expired => (Icons.event_busy_rounded, '만료된 기프티콘이 없어요', null),
     };
     return EmptyView(icon: icon, title: title, description: description);
   }
