@@ -6,19 +6,20 @@ abstract final class DateText {
   static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
   /// [from]에서 [to]까지 남은 날 수. 같은 날이면 0, 지났으면 음수
-  static int daysBetween(DateTime from, DateTime to) =>
-      dateOnly(to).difference(dateOnly(from)).inHours ~/ 24;
+  static int daysBetween(DateTime from, DateTime to) => dateOnly(to).difference(dateOnly(from)).inHours ~/ 24;
 
   /// 12월 5일
   static String monthDay(DateTime d) => '${d.month}월 ${d.day}일';
 
   /// [today]와 같은 해면 12월 5일, 다른 해면 2028년 1월 6일
-  static String monthDayOrYear(DateTime d, DateTime today) =>
-      d.year == today.year ? monthDay(d) : yearMonthDay(d);
+  static String monthDayOrYear(DateTime d, DateTime today) => d.year == today.year ? monthDay(d) : yearMonthDay(d);
 
   /// 2026년 12월 5일
   static String yearMonthDay(DateTime d) => '${d.year}년 ${d.month}월 ${d.day}일';
 
+  /// 금요일
+  static String weekday(DateTime d) => _weekdays[d.weekday - 1];
+
   /// 2026년 12월 5일 금요일
-  static String full(DateTime d) => '${yearMonthDay(d)} ${_weekdays[d.weekday - 1]}';
+  static String full(DateTime d) => '${yearMonthDay(d)} ${weekday(d)}';
 }

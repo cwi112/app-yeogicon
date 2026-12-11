@@ -1,16 +1,34 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
-import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 
 class AppBottomNavItem {
-  const AppBottomNavItem({required this.icon, required this.label});
+  const AppBottomNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    required this.symbol,
+    required this.activeSymbol,
+  });
 
-  final IconData icon;
   final String label;
+
+  /// iOS 26 미만·Android에서 쓰는 머티리얼 아이콘 (고름 / 안 고름)
+  final IconData icon;
+  final IconData activeIcon;
+
+  /// iOS 26 이상 진짜 리퀴드 글라스 바에서 쓰는 SF Symbols 이름
+  final String symbol;
+  final String activeSymbol;
 }
 
-/// 하단 탭. 아이콘과 이름은 한 칸 안에서 가로 가운데 정렬
+/// 화면 아래에 떠 있는 하단 메뉴. 화면 위에 겹쳐 두고, 목록은 [contentInset]만큼 아래를 비운다.
+///
+/// - iOS 26 이상: 아이폰이 직접 그리는 리퀴드 글라스 탭 바 (cupertino_native_better의 CNTabBar)
+/// - 그 밖 (iOS 26 미만, Android): 비슷하게 흐리게 비치는 반투명 바를 Flutter로 그린다
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.items, required this.currentIndex, required this.onTap});
 
@@ -18,19 +36,77 @@ class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  static const double barHeight = 62;
+  static const double _sideGap = 16;
+  static const double _bottomGap = 16;
+
+  /// 목록 맨 아래에 더 둘 여백. 마지막 항목이 떠 있는 메뉴에 가리지 않게 한다.
+  static const double contentInset = barHeight + _bottomGap + 12;
+
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.paper,
-      child: SafeArea(
+    if (PlatformVersion.shouldUseNativeGlass) {
+      return SafeArea(
         top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(child: _NavButton(item: items[i], selected: i == currentIndex, onTap: () => onTap(i))),
-            ],
+        child: CNTabBar(
+          items: [
+            for (final item in items)
+              CNTabBarItem(label: item.label, icon: CNSymbol(item.symbol), activeIcon: CNSymbol(item.activeSymbol)),
+          ],
+          currentIndex: currentIndex,
+          onTap: onTap,
+          tint: AppColors.brand,
+          labelFontFamily: AppTextStyles.fontFamily,
+          labelFontWeight: FontWeight.w500,
+          selectedLabelFontWeight: FontWeight.w700,
+        ),
+      );
+    }
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(_sideGap, 0, _sideGap, _bottomGap),
+      child: _GlassBar(items: items, currentIndex: currentIndex, onTap: onTap),
+    );
+  }
+}
+
+/// iOS 26 미만·Android용 반투명 바: 뒤를 흐리게 비추는 흰 유리 알약
+class _GlassBar extends StatelessWidget {
+  const _GlassBar({required this.items, required this.currentIndex, required this.onTap});
+
+  final List<AppBottomNavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  static const _radius = BorderRadius.all(Radius.circular(AppBottomNav.barHeight / 2));
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: _radius,
+        boxShadow: [BoxShadow(color: Color(0x2917202E), blurRadius: 26, offset: Offset(0, 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: _radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: AppBottomNav.barHeight,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: AppColors.paper.withValues(alpha: 0.72),
+              borderRadius: _radius,
+              border: Border.all(color: AppColors.paper.withValues(alpha: 0.8)),
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _NavButton(item: items[i], selected: i == currentIndex, onTap: () => onTap(i)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -51,23 +127,33 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
+      label: item.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(item.icon, size: AppDimens.iconSize, color: color),
-            const SizedBox(height: 2),
-            Text(
-              item.label,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.tiny.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary.withValues(alpha: 0.07) : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(selected ? item.activeIcon : item.icon, size: 22, color: color),
+              const SizedBox(height: 1),
+              Text(
+                item.label,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.tiny.copyWith(
+                  fontSize: 10.5,
+                  color: color,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

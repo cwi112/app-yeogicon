@@ -33,10 +33,10 @@ class GifticonAddViewModel extends BaseViewModel {
   void save() {
     final expiry = expiresAt.value;
     final missing = <String>[
-      if (name.text.trim().isEmpty) '상품명',
       if (shop.text.trim().isEmpty) '교환처',
+      if (name.text.trim().isEmpty) '상품명',
       if (expiry == null) '유효기간',
-      if (barcode.text.trim().isEmpty) '바코드',
+      if (barcode.text.trim().isEmpty) '바코드 번호',
     ];
     if (missing.isNotEmpty || expiry == null) {
       error.value = '비어 있는 칸을 채워 주세요: ${missing.join(', ')}';

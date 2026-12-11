@@ -1,3 +1,4 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
@@ -30,6 +31,8 @@ class App extends StatelessWidget {
         initialBinding: AppBinding(),
         initialRoute: AppPages.initialRoute,
         getPages: AppPages.routes,
+        // iOS 26 리퀴드 글라스 하단 메뉴가 그 위로 뜨는 창·화면보다 앞에 그려지지 않게 한다 (패키지 필수 설정)
+        navigatorObservers: [CNTabBarRouteObserver()],
       ),
     );
   }

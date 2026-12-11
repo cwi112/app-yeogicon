@@ -5,6 +5,7 @@ import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/shared/feedback/app_confirm_sheet.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_mini_card.dart';
 import 'package:yeogicon/shared/feedback/app_toast.dart';
 
 /// 바코드 보기 화면의 상태와 동작
@@ -70,9 +71,9 @@ class GifticonDetailViewModel extends BaseViewModel {
     }
     _askedUsed = true;
     final used = await AppConfirmSheet.show(
-      caption: g.shop,
-      title: '${g.name}\n사용하셨나요?',
-      description: '사용했다면 사용함으로 옮겨 둘게요',
+      header: GifticonMiniCard(gifticon: g),
+      title: '방금 사용하셨나요?',
+      description: '사용했다면 "사용함"으로 옮겨 둘게요.',
       confirmLabel: '사용했어요',
       cancelLabel: '아직이요',
     );
@@ -91,7 +92,7 @@ class GifticonDetailViewModel extends BaseViewModel {
 
   void undoUsed() {
     _repository.setUsed(id, used: false);
-    AppToast.show('다시 쓸 수 있음으로 옮겼어요');
+    AppToast.show('다시 사용 가능으로 옮겼어요');
   }
 
   // 원본 이미지는 이미지로 등록하는 기능과 함께 연결한다

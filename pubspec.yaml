@@ -25,6 +25,7 @@ dependencies:
   screen_brightness: ^2.1.12
   flutter_localizations:
     sdk: flutter
+  cupertino_native_better: ^2.22.0
 
 dev_dependencies:
   flutter_test:
@@ -39,11 +40,17 @@ flutter:
   assets:
     - assets/licenses/
 
-  # Noto Sans KR 가변 글꼴: 파일 하나에 모든 굵기(100~900)가 들어 있다. 원본 _shared/fonts/NotoSansKR
+  # 프리텐다드: 굵기별 파일 4개(400·500·600·700). 원본 _shared/fonts/Pretendard (마음북과 같은 구성)
   fonts:
-    - family: NotoSansKR
+    - family: Pretendard
       fonts:
-        - asset: assets/fonts/NotoSansKR-Variable.ttf
+        - asset: assets/fonts/Pretendard-Regular.otf
+        - asset: assets/fonts/Pretendard-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Pretendard-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.otf
+          weight: 700
 
 # 앱 아이콘. 원본은 tool/app_icon/render_app_icon_test.dart가 코드로 그린다.
 # 바꾸면: fvm flutter test tool/app_icon/render_app_icon_test.dart → fvm dart run flutter_launcher_icons
