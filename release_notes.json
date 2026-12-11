@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.1.0 · 화면 디자인 새로 고침\n\n[바뀐 점]\n• 절취선 탭 (전체 · 사용 가능 · 사용함 · 만료)\n• 홈 목록을 이번 주 · 이번 달로 묶고 D-day 표시\n• 하단 메뉴: iOS 26 이상은 리퀴드 글라스\n• 기프티콘 추가는 맨 위 오른쪽 + 버튼\n• 바코드 화면을 브랜드 색 바탕으로\n• 유효기간을 한 달 달력으로 고르기 (30일 · 90일 · 1년 빠른 버튼)\n\n[이렇게 써 봐 주세요]\n1. 하단 메뉴가 유리처럼 비치는지 (iOS 26 이상)\n2. 탭을 누르거나 목록을 옆으로 밀어 탭 이동\n3. + 버튼 → 유효기간 칸을 눌러 달력에서 날짜 고르기"
+    "text": "1.1.1 · 화면 디자인 새로 고침\n\n[바뀐 점]\n• 절취선 탭 (전체 · 사용 가능 · 사용함 · 만료)\n• 홈 목록을 이번 주 · 이번 달로 묶고 D-day 표시\n• 하단 메뉴: iOS 26 이상은 리퀴드 글라스\n• 기프티콘 추가는 맨 위 오른쪽 + 버튼\n• 바코드 화면을 브랜드 색 바탕으로\n• 유효기간을 한 달 달력으로 고르기 (30일 · 90일 · 1년 빠른 버튼)\n\n[이렇게 써 봐 주세요]\n1. 하단 메뉴가 유리처럼 비치는지 (iOS 26 이상)\n2. 탭을 누르거나 목록을 옆으로 밀어 탭 이동\n3. + 버튼 → 유효기간 칸을 눌러 달력에서 날짜 고르기"
   },
   {
     "language": "en-US",
-    "text": "1.1.0 · Refreshed design\n\n[CHANGES]\n• Perforated coupon tabs\n• Home list grouped by this week and this month\n• Liquid Glass tab bar on iOS 26 and later\n• Add button moved to the top right\n• Barcode screen in brand color\n• Month calendar for picking the expiry date"
+    "text": "1.1.1 · Refreshed design\n\n[CHANGES]\n• Perforated coupon tabs\n• Home list grouped by this week and this month\n• Liquid Glass tab bar on iOS 26 and later\n• Add button moved to the top right\n• Barcode screen in brand color\n• Month calendar for picking the expiry date"
   }
 ]
