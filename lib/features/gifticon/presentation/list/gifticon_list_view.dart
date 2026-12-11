@@ -152,7 +152,7 @@ class _Header extends StatelessWidget {
           IconButton(
             onPressed: onBell,
             tooltip: '알림',
-            icon: const Icon(Icons.notifications_none_rounded, size: AppDimens.iconSize, color: AppColors.primary),
+            icon: const Icon(CupertinoIcons.bell, size: AppDimens.iconSize, color: AppColors.primary),
           ),
           const Width(2),
           // 기프티콘 추가: 남색 동그라미 안 흰 + (시안 v6 B)

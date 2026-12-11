@@ -3,7 +3,10 @@ import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/app/routes/app_routes.dart';
+import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 import 'package:yeogicon/shared/feedback/app_confirm_sheet.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_mini_card.dart';
 import 'package:yeogicon/shared/feedback/app_toast.dart';
@@ -56,20 +59,22 @@ class GifticonDetailViewModel extends BaseViewModel {
     }
   }
 
-  /// 뒤로 가기 (위쪽 버튼, 휴대폰 뒤로 가기, 밀어서 뒤로 가기 모두 여기로 온다)
+  /// 위쪽 뒤로 버튼. 휴대폰 뒤로 가기·밀어서 뒤로 가기와 똑같이 그냥 닫는다.
+  void onBack() => Get.back();
+
+  /// 화면이 닫힌 뒤 (위쪽 버튼, 휴대폰 뒤로 가기, 밀어서 뒤로 가기 모두 여기로 온다)
   ///
-  /// 쓸 수 있는 기프티콘의 바코드를 [askUsedAfter] 이상 띄웠다면 나가기 전에 사용했는지 묻는다.
-  /// - 사용했어요 → 사용함으로 옮기고 나감
-  /// - 아직이요 → 그냥 나감
-  /// - 창을 밀어 닫음 → 바코드 화면에 남음 (다시 뒤로 가면 묻지 않고 나감)
-  Future<void> onBack() async {
+  /// 쓸 수 있는 기프티콘의 바코드를 [askUsedAfter] 이상 띄웠다면, 목록으로 돌아온 다음 사용했는지 묻는다.
+  /// 닫히기 전에 묻으면 화면이 뒤로 가기를 막아야 해서 아이폰의 밀어서 뒤로 가기가 안 된다.
+  /// - 사용했어요 → 사용함으로 옮김
+  /// - 아직이요 · 창을 밀어 닫음 → 그대로
+  Future<void> onPopped() async {
     final g = gifticon;
     final shownLongEnough = DateTime.now().difference(_openedAt) >= askUsedAfter;
-    if (g == null || !g.isUsable(today) || !shownLongEnough || _askedUsed) {
-      Get.back();
-      return;
-    }
+    if (g == null || !g.isUsable(today) || !shownLongEnough || _askedUsed) return;
     _askedUsed = true;
+    // 닫히는 중에는 새 창을 띄울 수 없어 한 박자 쉰다
+    await Future<void>.delayed(Duration.zero);
     final used = await AppConfirmSheet.show(
       header: GifticonMiniCard(gifticon: g),
       title: '방금 사용하셨나요?',
@@ -78,16 +83,26 @@ class GifticonDetailViewModel extends BaseViewModel {
       cancelLabel: '아직이요',
     );
     if (used == true) {
-      markUsed();
-    } else if (used == false) {
-      Get.back();
+      _repository.setUsed(id, used: true);
+      AppToast.show('사용함으로 옮겼어요');
     }
   }
 
   void markUsed() {
+    _askedUsed = true;
     _repository.setUsed(id, used: true);
     Get.back();
     AppToast.show('사용함으로 옮겼어요');
+  }
+
+  /// 근처 매장: 주변 매장 탭으로 가서 이 브랜드 매장만 보여 준다.
+  /// 바코드 화면 위에 다른 화면이 몇 겹 쌓여 있어도 첫 화면까지 닫고 간다.
+  void openNearby() {
+    _askedUsed = true; // 지도로 가는 건 아직 안 썼다는 뜻이라 묻지 않는다
+    final shop = gifticon?.shop;
+    Get.until((route) => route.settings.name == Routes.shell);
+    Get.find<ShellViewModel>().select(NearbyViewModel.tab);
+    if (shop != null) Get.find<NearbyViewModel>().showShop(shop);
   }
 
   void undoUsed() {

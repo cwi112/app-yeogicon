@@ -34,7 +34,7 @@ class AppFieldGroup extends StatelessWidget {
 /// 한 칸: 위에 작은 이름표, 아래에 값. 오른쪽에 아이콘(선택)
 ///
 /// [controller]를 주면 글자 입력칸, [onTap]을 주면 누르는 칸(날짜 고르기 등)이 된다.
-/// 글자를 쓰고 있는 칸은 왼쪽에 초록 막대가 생긴다.
+/// 글자를 쓰고 있는 칸은 왼쪽 안쪽에 둥근 초록 막대가 생긴다.
 class AppFieldRow extends StatefulWidget {
   const AppFieldRow({
     super.key,
@@ -100,19 +100,34 @@ class _AppFieldRowState extends State<AppFieldRow> {
 
     return InkWell(
       onTap: widget.onTap ?? _focus.requestFocus,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: _focused ? AppColors.brand : Colors.transparent, width: 3)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 13, 18, 13),
+      child: Stack(
+        children: [
+          // 쓰고 있는 칸 표시: 카드 둥근 모서리에 잘리지 않게 안쪽에 띄운 둥근 막대
+          Positioned(
+            left: 7,
+            top: 14,
+            bottom: 14,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 3,
+              decoration: BoxDecoration(
+                color: _focused ? AppColors.brand : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+          padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.label, style: AppTextStyles.fieldLabel),
+                    Text(
+                      widget.label,
+                      style: _focused ? AppTextStyles.fieldLabel.copyWith(color: AppColors.brand) : AppTextStyles.fieldLabel,
+                    ),
                     const SizedBox(height: 3),
                     content,
                   ],
@@ -121,7 +136,8 @@ class _AppFieldRowState extends State<AppFieldRow> {
               if (icon != null) Icon(icon, size: 20, color: widget.highlight ?? AppColors.muted),
             ],
           ),
-        ),
+          ),
+        ],
       ),
     );
   }

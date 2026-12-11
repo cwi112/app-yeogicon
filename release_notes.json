@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.3.0 · 주변 매장 핀\n\n[바뀐 점]\n• 가진 기프티콘을 쓸 수 있는 근처 매장을 지도에 핀으로 표시 (브랜드당 가까운 5곳, 1km 안)\n• 핀을 누르면 매장 카드: 거리 · 주소 · 여기서 쓸 수 있는 기프티콘\n• 카드에서 기프티콘을 누르면 바로 바코드 화면\n• 카드 · 목록에 그림자를 넣어 더 또렷하게\n• 다른 탭에 가 있는 동안에는 위치를 쓰지 않음\n\n[이렇게 써 봐 주세요]\n1. 주변 매장 탭에서 핀이 뜨는지, 지도를 멀리 옮기면 새로 찾는지\n2. 핀을 눌러 카드의 거리와 기프티콘이 맞는지\n3. 카드의 기프티콘을 눌러 바코드 화면으로 가는지\n4. 홈 탭으로 갔다 오면 보던 지도가 그대로인지"
+    "text": "1.4.0 · 지도와 화면 다듬기\n\n[바뀐 점]\n• 앱을 켤 때 스플래시 화면\n• 위치 권한: 먼저 이유를 설명하고 묻기, 휴대폰 위치가 꺼졌을 때 안내, 설정에서 켜고 돌아오면 바로 내 위치 표시\n• 지도 위 브랜드 필터, 지도를 멀리 옮기면 \"이 위치에서 매장 검색\" 버튼\n• 검색 버튼이 뜨면 찾을 반경(1km)을 연한 원으로 표시\n• 내 위치 버튼 · 핀을 누르면 확대, 검색 버튼을 누르면 1km가 다 보이게 축소\n• 매장 카드 나타날 때 애니메이션\n• 바코드 화면에서 \"근처 매장\"을 누르면 그 브랜드만 지도에 표시\n• 바코드 화면 밀어서 뒤로 가기\n• 하단 메뉴 · 알림 아이콘 새로, 입력 칸 강조 다듬기, 달력 \"직접 고르기\" 초기화\n• 앱이 뒤로 가면 위치를 쓰지 않음\n\n[이렇게 써 봐 주세요]\n1. 앱을 처음 켤 때 스플래시가 보이는지\n2. 위치 권한을 거부했다가 설정에서 켜고 돌아오면 바로 내 위치가 뜨는지\n3. 지도를 멀리 옮기고 멈추면 검색 버튼과 연한 원이 뜨는지\n4. 바코드 화면에서 왼쪽 끝을 밀어 뒤로 가지는지"
   },
   {
     "language": "en-US",
-    "text": "1.3.0 · Nearby store pins\n\n[CHANGES]\n• Pins for nearby stores where your gifticons work\n• Store card with distance, address and usable gifticons\n• Open the barcode straight from the card\n• Softer shadows on cards\n• Location is not used while you are on other tabs"
+    "text": "1.4.0 · Map and polish\n\n[CHANGES]\n• Splash screen\n• Clearer location permission flow\n• Brand filter and a search-this-area button on the map\n• Search radius shown as a light circle\n• Zoom in on my location and pins, zoom out to fit the search area\n• Swipe back on the barcode screen\n• New tab and bell icons"
   }
 ]

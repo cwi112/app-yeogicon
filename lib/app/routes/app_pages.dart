@@ -25,6 +25,7 @@ abstract final class AppPages {
       page: () => const GifticonAddView(),
       binding: GifticonAddBinding(),
       transition: Transition.downToUp,
-    ),
+      // 아래에서 올라오는 창: 뒤 화면을 왼쪽으로 밀지 않는다 (밀면 오른쪽에 검은 틈이 보인다)
+    ).copy(fullscreenDialog: true),
   ];
 }

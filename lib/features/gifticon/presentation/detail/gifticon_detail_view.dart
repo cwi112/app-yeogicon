@@ -30,12 +30,11 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
     return g.isUsable(controller.today) ? ShopLogo.colorOf(g.category) : AppColors.ink2;
   }
 
-  /// 휴대폰 뒤로 가기·밀어서 뒤로 가기도 바로 나가지 않고 ViewModel의 onBack을 거친다 (사용 여부 묻기)
+  /// 뒤로 가기는 막지 않는다 (아이폰 밀어서 뒤로 가기가 되게). 닫힌 뒤 ViewModel이 사용 여부를 묻는다.
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: false,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) controller.onBack();
+      if (didPop) controller.onPopped();
     },
     // 색 바탕이라 위쪽 상태 표시줄(시간·배터리) 아이콘을 밝게
     child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -71,7 +70,7 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
               second: _TicketBarcode(gifticon: g, brightened: controller.brightened.value),
             ),
             const Height(14),
-            _WhereCard(shop: g.shop),
+            _WhereCard(shop: g.shop, onTap: controller.openNearby),
           ],
         ),
       );
@@ -230,37 +229,48 @@ class _TicketBarcode extends StatelessWidget {
   }
 }
 
-/// 쓸 수 있는 곳: 색 바탕 위 반투명 흰 띠
+/// 근처 매장: 색 바탕 위 반투명 흰 띠
 class _WhereCard extends StatelessWidget {
-  const _WhereCard({required this.shop});
+  const _WhereCard({required this.shop, required this.onTap});
 
   final String shop;
 
+  /// 주변 매장 지도로 가기
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-      decoration: BoxDecoration(
-        color: AppColors.paper.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.place_outlined, size: 22, color: AppColors.paper),
-          const Width(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '쓸 수 있는 곳',
-                  style: AppTextStyles.bodyStrong.copyWith(fontWeight: FontWeight.w700, color: AppColors.paper),
+    return Material(
+      color: AppColors.paper.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          child: Row(
+            children: [
+              const Icon(Icons.place_outlined, size: 22, color: AppColors.paper),
+              const Width(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '근처 매장',
+                      style: AppTextStyles.bodyStrong.copyWith(fontWeight: FontWeight.w700, color: AppColors.paper),
+                    ),
+                    Text(
+                      '근처 $shop 매장을 지도에서 보기',
+                      style: AppTextStyles.label.copyWith(color: AppColors.paper.withValues(alpha: 0.75)),
+                    ),
+                  ],
                 ),
-                Text('$shop 매장', style: AppTextStyles.label.copyWith(color: AppColors.paper.withValues(alpha: 0.75))),
-              ],
-            ),
+              ),
+              const Icon(Icons.chevron_right_rounded, size: 24, color: AppColors.paper),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

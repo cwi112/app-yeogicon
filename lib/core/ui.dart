@@ -8,3 +8,7 @@ library;
 
 // ignore: deprecated_member_use
 export 'package:flutter/material.dart';
+
+// iOS 모양 아이콘(하단 메뉴). 같은 이유로 flutter 쪽을 쓴다.
+// ignore: deprecated_member_use
+export 'package:flutter/cupertino.dart' show CupertinoIcons;

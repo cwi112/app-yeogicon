@@ -9,7 +9,7 @@ import 'package:yeogicon/features/settings/presentation/settings_view_model.dart
 import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
 import 'package:yeogicon/shared/widgets/app_field_group.dart';
 
-/// 설정 탭: 위에 제때 쓴 개수 / 놓친 개수, 아래에 앱 정보
+/// 설정 탭: 위에 사용 완료 / 기간 만료 개수, 아래에 앱 정보
 ///
 /// 시안의 알림 설정(만료 알림·알림 시각 등)과 개인정보 처리방침은 그 기능이 생길 때 같은 묶음 모양으로 더한다.
 class SettingsView extends BaseView<SettingsViewModel> {
@@ -46,7 +46,7 @@ class SettingsView extends BaseView<SettingsViewModel> {
   }
 }
 
-/// 제때 쓴 개수 | 놓쳐서 만료. 두 칸 가운데에 세로 구분선
+/// 사용 완료 개수 | 기간 만료 개수. 두 칸 가운데에 세로 구분선
 class _Stats extends StatelessWidget {
   const _Stats({required this.used, required this.expired});
 
@@ -78,9 +78,9 @@ class _Stats extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(
           children: [
-            stat('$used개', '제때 쓴 기프티콘', AppColors.brand),
+            stat('$used개', '사용 완료', AppColors.brand),
             const VerticalDivider(width: 32, thickness: 1, color: AppColors.line),
-            stat('$expired개', '놓쳐서 만료', expired > 0 ? AppColors.urgent : AppColors.primary),
+            stat('$expired개', '기간 만료', expired > 0 ? AppColors.urgent : AppColors.primary),
           ],
         ),
       ),

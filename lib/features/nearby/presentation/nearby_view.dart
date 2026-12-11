@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -57,6 +58,23 @@ class _NearbyMapState extends State<_NearbyMap> {
   final _pins = PlacePins();
   NaverMapController? _map;
   Worker? _placesWorker;
+  Worker? _researchWorker;
+
+  /// "이 위치에서 매장 검색"을 누르면 찾을 반경을 보여 주는 연한 원.
+  /// 검색 버튼이 뜬 상태로 지도가 1초 넘게 멈추면, 지도 가운데를 기준으로 3초 동안 보인다
+  late final _area = NCircleOverlay(
+    id: 'search-area',
+    center: NearbyViewModel.fallbackCenter,
+    radius: NearbyViewModel.searchRadius.toDouble(),
+    color: Colors.transparent,
+    outlineColor: Colors.transparent,
+    outlineWidth: 1.5,
+  );
+  Timer? _areaTimer;
+  Timer? _areaFade;
+
+  static const _areaWaitBefore = Duration(seconds: 1);
+  static const _areaShowFor = Duration(seconds: 3);
 
   NearbyViewModel get vm => widget.vm;
 
@@ -65,7 +83,14 @@ class _NearbyMapState extends State<_NearbyMap> {
     final marker = await MyLocationMarker.create(context);
     if (!mounted) return;
     map.setMyLocationTracker(YeogiconLocationTracker(marker: marker, onLocated: vm.onLocated));
-    _placesWorker = ever(vm.places, (_) => _drawPins());
+    _placesWorker = ever(vm.visible, (_) => _drawPins());
+    // 검색 버튼이 사라지면(눌러서 찾기 시작 등) 원도 같이 감춘다
+    _researchWorker = ever(vm.canResearch, (can) {
+      if (can) return;
+      _areaTimer?.cancel();
+      _fadeArea(to: 0);
+    });
+    await map.addOverlay(_area);
     vm.attach(map);
     _onCameraIdle();
   }
@@ -75,6 +100,47 @@ class _NearbyMapState extends State<_NearbyMap> {
     if (map == null) return;
     final camera = await map.getCameraPosition();
     vm.onCameraIdle(camera.target);
+    // 검색 버튼을 눌러 지도를 맞춘 뒤면, 찾는 반경을 바로 보여 준다
+    final searched = vm.takeJustSearched();
+    if (searched != null) {
+      _areaTimer?.cancel();
+      return _showArea(searched);
+    }
+    // 검색 버튼이 뜬 채로 1초 넘게 멈춰 있으면 찾을 반경을 보여 준다
+    _areaTimer?.cancel();
+    _areaTimer = Timer(_areaWaitBefore, _showArea);
+  }
+
+  /// 지도가 다시 움직이면 원을 바로 감춘다
+  void _onCameraChange(NCameraUpdateReason reason, bool animated) {
+    _areaTimer?.cancel();
+    _fadeArea(to: 0);
+  }
+
+  void _showArea([NLatLng? at]) {
+    final center = at ?? vm.searchArea;
+    if (!mounted || center == null) return;
+    _area.setCenter(center);
+    _fadeArea(to: 1);
+    _areaTimer = Timer(_areaShowFor, () => _fadeArea(to: 0));
+  }
+
+  double _areaOpacity = 0;
+
+  /// 원을 부드럽게 나타내거나 감춘다 (지도 위 그림이라 색의 투명도를 조금씩 바꾼다)
+  void _fadeArea({required double to}) {
+    _areaFade?.cancel();
+    if (_areaOpacity == to) return;
+    const steps = 8;
+    final from = _areaOpacity;
+    var i = 0;
+    _areaFade = Timer.periodic(const Duration(milliseconds: 30), (t) {
+      i++;
+      _areaOpacity = from + (to - from) * (i / steps);
+      _area.setColor(AppColors.brand.withValues(alpha: 0.10 * _areaOpacity));
+      _area.setOutlineColor(AppColors.brand.withValues(alpha: 0.45 * _areaOpacity));
+      if (i >= steps) t.cancel();
+    });
   }
 
   /// 매장 목록이 바뀌면 핀을 모두 지우고 다시 찍는다
@@ -82,7 +148,7 @@ class _NearbyMapState extends State<_NearbyMap> {
     final map = _map;
     if (map == null) return;
     final markers = <NMarker>{};
-    for (final place in vm.places) {
+    for (final place in vm.visible) {
       final icon = await _pins.icon(context, vm.categoryOf(place.shop));
       if (!mounted) return;
       final marker = NMarker(
@@ -93,7 +159,7 @@ class _NearbyMapState extends State<_NearbyMap> {
         anchor: PlacePins.anchor,
         // 매장 이름은 많이 확대했을 때만 (평소엔 핀을 눌러 카드로 본다)
         caption: NOverlayCaption(text: place.name, textSize: 11, color: AppColors.ink2, minZoom: 17),
-      )..setOnTapListener((_) => vm.select(place));
+      )..setOnTapListener((_) => vm.focus(place));
       markers.add(marker);
     }
     await map.clearOverlays(type: NOverlayType.marker);
@@ -102,7 +168,10 @@ class _NearbyMapState extends State<_NearbyMap> {
 
   @override
   void dispose() {
+    _areaTimer?.cancel();
+    _areaFade?.cancel();
     _placesWorker?.dispose();
+    _researchWorker?.dispose();
     super.dispose();
   }
 
@@ -123,58 +192,248 @@ class _NearbyMapState extends State<_NearbyMap> {
           ),
           onMapReady: _onMapReady,
           onCameraIdle: _onCameraIdle,
+          onCameraChange: _onCameraChange,
           onMapTapped: (_, _) => vm.select(null),
         ),
         Positioned(
           left: 16,
           right: 16,
           bottom: bottom,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _GlassCircleButton(icon: Icons.my_location_rounded, tooltip: '내 위치로', onPressed: vm.followMe),
-              Obx(() {
-                final place = vm.selected.value;
-                if (place == null) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: NearbyPlaceCard(
-                    place: place,
-                    category: vm.categoryOf(place.shop),
-                    gifticons: vm.usableAt(place),
-                    distance: vm.distanceText(place),
-                    onOpen: vm.openGifticon,
-                    onClose: () => vm.select(null),
-                  ),
-                );
-              }),
-            ],
+          // 카드가 생기고 사라질 때 높이가 부드럽게 바뀌어, 위에 있는 내 위치 버튼도 같이 미끄러진다
+          child: AnimatedSize(
+            duration: _cardDuration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.bottomCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _GlassCircleButton(icon: Icons.my_location_rounded, tooltip: '내 위치로', onPressed: vm.fixAccess),
+                Obx(() {
+                  final place = vm.selected.value;
+                  return AnimatedSwitcher(
+                    duration: _cardDuration,
+                    reverseDuration: const Duration(milliseconds: 160),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    // 아래에서 살짝 올라오며 나타난다
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    layoutBuilder: (current, previous) =>
+                        Stack(alignment: Alignment.bottomCenter, children: [...previous, ?current]),
+                    child: place == null
+                        ? const SizedBox(key: ValueKey('none'), width: double.infinity)
+                        : Padding(
+                            key: ValueKey(place.id),
+                            padding: const EdgeInsets.only(top: 12),
+                            child: NearbyPlaceCard(
+                              place: place,
+                              category: vm.categoryOf(place.shop),
+                              gifticons: vm.usableAt(place),
+                              distance: vm.distanceText(place),
+                              onOpen: vm.openGifticon,
+                              onClose: () => vm.select(null),
+                            ),
+                          ),
+                  );
+                }),
+              ],
+            ),
           ),
         ),
         Positioned(
-          left: 16,
-          right: 16,
-          top: insets.top + 12,
-          child: Obx(() {
-            final access = vm.access.value;
-            if (access == LocationAccess.denied || access == LocationAccess.deniedForever) {
-              return _AccessBanner(access, onRetry: vm.followMe, onOpenSettings: vm.openSettings);
-            }
-            final status = _statusTextOf(vm);
-            return status == null ? const SizedBox.shrink() : Center(child: _StatusChip(status));
-          }),
+          left: 0,
+          right: 0,
+          top: insets.top + 10,
+          child: Column(
+            children: [
+              Obx(() => _ShopFilter(shops: vm.shops, selected: vm.filter.value, onSelect: vm.setFilter)),
+              const Height(10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Obx(() {
+                  final access = vm.access.value;
+                  if (access.blocked) return _AccessBanner(access, onFix: vm.fixAccess);
+                  final Widget top;
+                  if (vm.canResearch.value && !vm.searching.value) {
+                    top = _ResearchButton(onPressed: vm.onResearchPressed);
+                  } else {
+                    final status = _statusTextOf(vm);
+                    top = status == null ? const SizedBox.shrink() : _StatusChip(status);
+                  }
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(animation), child: child),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(top.runtimeType),
+                      child: Center(child: top),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
+const _cardDuration = Duration(milliseconds: 260);
+
 /// 위쪽 작은 상태 안내. 검색 중이거나 근처에 매장이 없을 때만
 String? _statusTextOf(NearbyViewModel vm) {
-  if (vm.searching.value && vm.places.isEmpty) return '주변 매장을 찾고 있어요';
-  if (vm.searchedOnce.value && !vm.searching.value && vm.places.isEmpty) return '근처 1km 안에 쓸 수 있는 매장이 없어요';
+  if (vm.searching.value) return '주변 매장을 찾고 있어요';
+  if (vm.searchedOnce.value && vm.visible.isEmpty) {
+    final shop = vm.filter.value;
+    return shop == null ? '근처 1km 안에 쓸 수 있는 매장이 없어요' : '근처 1km 안에 $shop 매장이 없어요';
+  }
   return null;
+}
+
+/// 지도를 멀리 옮겼을 때 위에 뜨는 검색 버튼. 지도를 움직일 때마다 찾지 않아 카카오 호출을 아낀다.
+class _ResearchButton extends StatelessWidget {
+  const _ResearchButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      borderRadius: BorderRadius.all(Radius.circular(999)),
+      boxShadow: AppShadows.floating,
+    ),
+    child: Material(
+      color: AppColors.paper,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 9, 16, 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.refresh_rounded, size: 18, color: AppColors.brand),
+              const Width(6),
+              Text(
+                '이 위치에서 매장 검색',
+                style: AppTextStyles.label.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 위쪽 브랜드 필터: 전체 + 가진 기프티콘의 교환처. 옆으로 밀어서 넘긴다.
+class _ShopFilter extends StatefulWidget {
+  const _ShopFilter({required this.shops, required this.selected, required this.onSelect});
+
+  final List<String> shops;
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  State<_ShopFilter> createState() => _ShopFilterState();
+}
+
+class _ShopFilterState extends State<_ShopFilter> {
+  /// 고른 칩. 바코드 화면에서 브랜드를 골라 왔을 때 그 칩이 화면 밖이면 보이게 민다
+  final _selectedKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelected();
+  }
+
+  @override
+  void didUpdateWidget(_ShopFilter old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _revealSelected();
+  }
+
+  void _revealSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final chip = _selectedKey.currentContext;
+    if (chip != null && chip.mounted) {
+      Scrollable.ensureVisible(
+        chip,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final shops = widget.shops;
+    final selected = widget.selected;
+    final onSelect = widget.onSelect;
+    if (shops.isEmpty) return const SizedBox.shrink();
+    final items = <(String, String?)>[('전체', null), for (final s in shops) (s, s)];
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        // 칩이 몇 개 안 돼서 모두 만들어 두고, 고른 칩으로 밀 수 있게 한다
+        scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
+        scrollDirection: Axis.horizontal,
+        // 그림자가 잘리지 않게 위아래 여유
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        clipBehavior: Clip.none,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const Width(8),
+        itemBuilder: (_, i) {
+          final (label, value) = items[i];
+          final on = value == selected;
+          return Semantics(
+            key: on ? _selectedKey : null,
+            selected: on,
+            button: true,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                color: on ? AppColors.primary : AppColors.paper,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: AppShadows.floating,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onSelect(value),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: AppTextStyles.label.copyWith(
+                          color: on ? AppColors.paper : AppColors.ink2,
+                          fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _StatusChip extends StatelessWidget {
@@ -199,16 +458,19 @@ class _StatusChip extends StatelessWidget {
 
 /// 위치 권한이 없을 때 위에 뜨는 안내
 class _AccessBanner extends StatelessWidget {
-  const _AccessBanner(this.access, {required this.onRetry, required this.onOpenSettings});
+  const _AccessBanner(this.access, {required this.onFix});
 
   final LocationAccess access;
-  final VoidCallback onRetry;
-  final VoidCallback onOpenSettings;
+  final VoidCallback onFix;
 
   @override
   Widget build(BuildContext context) {
-    final forever = access == LocationAccess.deniedForever;
-    if (access != LocationAccess.denied && !forever) return const SizedBox.shrink();
+    // 거부 방식마다 고치는 곳이 다르다: 권한 창을 다시 띄움 / 앱 설정 / 휴대폰 위치 설정
+    final (String text, String action) = switch (access) {
+      LocationAccess.deniedForever => ('설정 > 여기콘 > 위치를 켜면\n가까운 매장을 보여 드려요', '설정 열기'),
+      LocationAccess.serviceOff => ('휴대폰 위치가 꺼져 있어요\n켜면 가까운 매장을 보여 드려요', '위치 켜기'),
+      _ => ('위치 권한을 켜면\n가까운 매장을 보여 드려요', '권한 켜기'),
+    };
     // 지도 위라 그림자로 떠 보이게
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: AppShadows.floating),
@@ -219,17 +481,15 @@ class _AccessBanner extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           child: Row(
             children: [
+              const Icon(Icons.location_off_outlined, size: 22, color: AppColors.muted),
+              const Width(10),
               Expanded(
-                child: Text(
-                  forever ? '설정 > 여기콘 > 위치를 켜면\n가까운 매장을 보여 드려요' : '위치 권한을 켜면\n가까운 매장을 보여 드려요',
-                  style: AppTextStyles.label.copyWith(color: AppColors.ink2, height: 1.4),
-                ),
+                child: Text(text, style: AppTextStyles.label.copyWith(color: AppColors.ink2, height: 1.4)),
               ),
-              // 다시 묻지 않음으로 거부했으면 권한 창이 뜨지 않으므로 설정 화면으로 보낸다
               TextButton(
-                onPressed: forever ? onOpenSettings : onRetry,
+                onPressed: onFix,
                 child: Text(
-                  forever ? '설정 열기' : '권한 켜기',
+                  action,
                   style: AppTextStyles.label.copyWith(color: AppColors.brand, fontWeight: FontWeight.w700),
                 ),
               ),
