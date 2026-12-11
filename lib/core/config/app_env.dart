@@ -7,6 +7,9 @@
 abstract final class AppEnv {
   static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// 네이버 지도 Client ID (네이버 클라우드 콘솔 → Maps → Application → 인증 정보)
+  static const String naverMapClientId = String.fromEnvironment('NAVER_MAP_CLIENT_ID');
+
   static void ensureConfigured() {
     final missing = <String>[
       if (apiBaseUrl.isEmpty) 'API_BASE_URL',

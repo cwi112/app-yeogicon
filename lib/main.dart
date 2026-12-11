@@ -1,16 +1,28 @@
+import 'dart:developer';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/core/config/app_env.dart';
 import 'package:yeogicon/core/licenses/asset_licenses.dart';
 import 'package:yeogicon/core/ui.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   registerAssetLicenses();
 
   // 모든 Repository가 함께 쓰는 Dio 설정. 주소는 .env의 API_BASE_URL
   // 요청 로그는 개발 중에만 남긴다 (출시 앱에 요청 내용이 찍히지 않게)
   ApiClient.init(baseUrl: AppEnv.apiBaseUrl, enableLog: kDebugMode);
+
+  // 네이버 지도. 키가 없으면(로컬 .env 누락) 주변 매장 탭이 안내 문구만 보여 준다.
+  if (AppEnv.naverMapClientId.isNotEmpty) {
+    await FlutterNaverMap().init(
+      clientId: AppEnv.naverMapClientId,
+      onAuthFailed: (e) => log('네이버 지도 인증 실패: $e', name: 'NaverMap'),
+    );
+  }
 
   runApp(const App());
 }

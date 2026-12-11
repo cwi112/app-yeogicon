@@ -66,6 +66,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>지도에서 내 위치와 가까운 매장을 보여 주는 데 사용해요.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
