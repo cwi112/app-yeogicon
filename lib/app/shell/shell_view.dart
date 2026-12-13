@@ -17,17 +17,19 @@ class ShellView extends BaseView<ShellViewModel> {
   static const _items = [
     AppBottomNavItem(
       label: '내 기프티콘',
-      icon: CupertinoIcons.gift,
-      activeIcon: CupertinoIcons.gift_fill,
-      symbol: 'giftcard',
-      activeSymbol: 'giftcard.fill',
+      // 티켓 모양
+      icon: Icons.confirmation_number_outlined,
+      activeIcon: Icons.confirmation_number_rounded,
+      symbol: 'ticket',
+      activeSymbol: 'ticket.fill',
     ),
     AppBottomNavItem(
       label: '주변 매장',
-      icon: Icons.map_outlined,
-      activeIcon: Icons.map_rounded,
-      symbol: 'map',
-      activeSymbol: 'map.fill',
+      // 위치 핀 모양
+      icon: Icons.location_on_outlined,
+      activeIcon: Icons.location_on_rounded,
+      symbol: 'mappin.and.ellipse',
+      activeSymbol: 'mappin.and.ellipse',
     ),
     AppBottomNavItem(
       label: '설정',

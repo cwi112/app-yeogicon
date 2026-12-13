@@ -9,9 +9,9 @@ import 'package:yeogicon/features/settings/presentation/settings_view_model.dart
 import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
 import 'package:yeogicon/shared/widgets/app_field_group.dart';
 
-/// 설정 탭: 위에 사용 완료 / 기간 만료 개수, 아래에 앱 정보
+/// 설정 탭: 위에 사용 완료 / 기간 만료 개수, 아래에 알림 · 바코드 화면 · 위치 · 앱 정보 메뉴
 ///
-/// 시안의 알림 설정(만료 알림·알림 시각 등)과 개인정보 처리방침은 그 기능이 생길 때 같은 묶음 모양으로 더한다.
+/// 알림 메뉴는 아직 모양만 있다 (켜고 끄는 값은 저장하지 않음). 알림 기능을 만들 때 연결한다.
 class SettingsView extends BaseView<SettingsViewModel> {
   const SettingsView({super.key});
 
@@ -32,12 +32,61 @@ class SettingsView extends BaseView<SettingsViewModel> {
         ),
         const Height(8),
         Obx(() => _Stats(used: controller.usedCount, expired: controller.expiredCount)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
-          child: Text('앱 정보', style: AppTextStyles.groupTitle),
-        ),
+        const _GroupTitle('알림'),
+        Obx(() {
+          final expiryOn = controller.settings.expiryAlert.value;
+          return AppFieldGroup(
+            children: [
+              _SwitchRow(
+                label: '만료 알림',
+                description: '유효기간이 끝나기 전에 알려 드려요',
+                value: expiryOn,
+                onChanged: controller.setExpiryAlert,
+              ),
+              _SettingRow(
+                label: '알림 시점',
+                value: controller.expiryTiming,
+                enabled: expiryOn,
+                onTap: controller.comingSoon,
+              ),
+              _SettingRow(
+                label: '알림 시각',
+                value: controller.alertTime,
+                enabled: expiryOn,
+                onTap: controller.comingSoon,
+              ),
+              _SwitchRow(
+                label: '근처 매장 알림',
+                description: '기프티콘을 쓸 수 있는 매장 근처에 오면 알려 드려요',
+                value: controller.settings.nearbyAlert.value,
+                onChanged: controller.setNearbyAlert,
+              ),
+            ],
+          );
+        }),
+        const _GroupTitle('바코드 화면'),
         AppFieldGroup(
           children: [
+            Obx(
+              () => _SwitchRow(
+                label: '화면 밝게',
+                description: '바코드를 띄우면 화면을 가장 밝게 해서 매장에서 잘 찍혀요',
+                value: controller.settings.brightenBarcode.value,
+                onChanged: controller.setBrightenBarcode,
+              ),
+            ),
+          ],
+        ),
+        const _GroupTitle('위치'),
+        AppFieldGroup(
+          children: [
+            _SettingRow(label: '위치 권한', value: '휴대폰 설정에서 바꾸기', onTap: controller.openAppSettings),
+          ],
+        ),
+        const _GroupTitle('앱 정보'),
+        AppFieldGroup(
+          children: [
+            _SettingRow(label: '개인정보 처리방침', onTap: controller.comingSoon),
             _SettingRow(label: '오픈소스 라이선스', onTap: controller.openLicenses),
           ],
         ),
@@ -88,24 +137,89 @@ class _Stats extends StatelessWidget {
   }
 }
 
-/// 설정 한 줄: 왼쪽 이름, 오른쪽 값(선택)과 화살표
+/// 메뉴 묶음 위의 작은 제목
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+    child: Text(text, style: AppTextStyles.groupTitle),
+  );
+}
+
+/// 설정 한 줄: 왼쪽 이름, 오른쪽 값(선택)과 화살표. [enabled]가 꺼지면 흐리게 보이고 눌리지 않는다
 class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.label, required this.onTap});
+  const _SettingRow({required this.label, required this.onTap, this.value, this.enabled = true});
 
   final String label;
+  final String? value;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final text = value;
     return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: AppTextStyles.itemTitle)),
-            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.placeholder),
-          ],
+      onTap: enabled ? onTap : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: enabled ? 1 : 0.4,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: AppTextStyles.itemTitle)),
+              if (text != null) Text(text, style: AppTextStyles.label.copyWith(color: AppColors.muted)),
+              const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.placeholder),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 켜고 끄는 설정 한 줄: 왼쪽 이름과 설명, 오른쪽 스위치. 줄 어디를 눌러도 바뀐다
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.label, required this.description, required this.value, required this.onChanged});
+
+  final String label;
+  final String description;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppTextStyles.itemTitle),
+                    const Height(2),
+                    Text(description, style: AppTextStyles.caption),
+                  ],
+                ),
+              ),
+              const Width(8),
+              // 아이폰에서는 아이폰 모양 스위치
+              Switch.adaptive(
+                value: value,
+                onChanged: onChanged,
+                activeTrackColor: AppColors.brand,
+                activeThumbColor: AppColors.paper,
+              ),
+            ],
+          ),
         ),
       ),
     );

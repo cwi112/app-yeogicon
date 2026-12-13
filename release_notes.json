@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.0 · 지도와 화면 다듬기\n\n[바뀐 점]\n• 앱을 켤 때 스플래시 화면\n• 위치 권한: 먼저 이유를 설명하고 묻기, 휴대폰 위치가 꺼졌을 때 안내, 설정에서 켜고 돌아오면 바로 내 위치 표시\n• 지도 위 브랜드 필터, 지도를 멀리 옮기면 \"이 위치에서 매장 검색\" 버튼\n• 검색 버튼이 뜨면 찾을 반경(1km)을 연한 원으로 표시\n• 내 위치 버튼 · 핀을 누르면 확대, 검색 버튼을 누르면 1km가 다 보이게 축소\n• 매장 카드 나타날 때 애니메이션\n• 바코드 화면에서 \"근처 매장\"을 누르면 그 브랜드만 지도에 표시\n• 바코드 화면 밀어서 뒤로 가기\n• 하단 메뉴 · 알림 아이콘 새로, 입력 칸 강조 다듬기, 달력 \"직접 고르기\" 초기화\n• 앱이 뒤로 가면 위치를 쓰지 않음\n\n[이렇게 써 봐 주세요]\n1. 앱을 처음 켤 때 스플래시가 보이는지\n2. 위치 권한을 거부했다가 설정에서 켜고 돌아오면 바로 내 위치가 뜨는지\n3. 지도를 멀리 옮기고 멈추면 검색 버튼과 연한 원이 뜨는지\n4. 바코드 화면에서 왼쪽 끝을 밀어 뒤로 가지는지"
+    "text": "1.4.1 · 하단 메뉴와 설정\n\n[바뀐 점]\n• 하단 메뉴 아이콘을 티켓 · 위치 핀으로 바꾸고 크기와 간격을 다듬음\n• 설정에 알림 메뉴 (만료 알림 · 알림 시점 · 알림 시각 · 근처 매장 알림, 실제 알림은 준비 중)\n• 설정에서 바코드 화면 밝게 켜고 끄기\n• 설정에서 위치 권한 화면 바로 열기\n• 사용함에서 다시 사용 가능으로 옮긴 뒤 닫을 때는 사용 여부를 묻지 않음\n\n[이렇게 써 봐 주세요]\n1. 하단 메뉴 아이콘과 이름 간격이 괜찮은지\n2. 설정에서 화면 밝게를 끄고 바코드를 열면 밝기가 그대로인지\n3. 사용함 기프티콘을 다시 사용 가능으로 옮기고 닫으면 묻지 않는지"
   },
   {
     "language": "en-US",
-    "text": "1.4.0 · Map and polish\n\n[CHANGES]\n• Splash screen\n• Clearer location permission flow\n• Brand filter and a search-this-area button on the map\n• Search radius shown as a light circle\n• Zoom in on my location and pins, zoom out to fit the search area\n• Swipe back on the barcode screen\n• New tab and bell icons"
+    "text": "1.4.1 · Tab bar and settings\n\n[CHANGES]\n• New ticket and pin tab icons with better spacing\n• Notification settings menu (alerts coming soon)\n• Turn barcode screen brightness on or off\n• Open location permission settings from the app\n• No used question after moving a gifticon back to usable"
   }
 ]

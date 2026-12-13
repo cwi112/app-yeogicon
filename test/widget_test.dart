@@ -75,6 +75,26 @@ void main() {
       expect(find.text('카페 아메리카노 T'), findsOneWidget);
     });
 
+    testWidgets('사용함에서 다시 사용 가능으로 옮기고 닫으면 묻지 않는다', (tester) async {
+      GifticonDetailViewModel.askUsedAfter = Duration.zero;
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+      // 사용함 탭으로
+      for (var i = 0; i < 2; i++) {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('아이스 아메리카노'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('다시 사용 가능으로 옮기기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('사용하셨나요?'), findsNothing);
+      await tester.pump(const Duration(seconds: 3)); // 안내 메시지가 사라질 때까지
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('잠깐만 열었다 닫으면 묻지 않는다', (tester) async {
       await openAndBack(tester);
       expect(find.textContaining('사용하셨나요?'), findsNothing);
@@ -105,11 +125,43 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('설정'));
     await tester.pumpAndSettle();
-    expect(find.text('오픈소스 라이선스'), findsOneWidget);
+    expect(find.text('만료 알림'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('내 기프티콘'));
     await tester.pumpAndSettle();
     expect(find.text('카페 아메리카노 T').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('설정에서 만료 알림을 끄면 알림 시점 · 시각이 흐려지고 눌리지 않는다', (tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('설정'));
+    await tester.pumpAndSettle();
+
+    AnimatedOpacity timingOpacity() => tester.widget<AnimatedOpacity>(
+      find.ancestor(of: find.text('알림 시점'), matching: find.byType(AnimatedOpacity)).first,
+    );
+    expect(timingOpacity().opacity, 1);
+
+    await tester.tap(find.text('만료 알림'));
+    await tester.pumpAndSettle();
+    expect(timingOpacity().opacity, lessThan(1));
+    expect(
+      tester.widget<InkWell>(find.ancestor(of: find.text('알림 시점'), matching: find.byType(InkWell)).first).onTap,
+      isNull,
+    );
+
+    // 근처 매장 알림은 처음엔 꺼져 있고, 누르면 켜진다
+    Switch nearbySwitch() => tester.widget<Switch>(
+      find.descendant(
+        of: find.ancestor(of: find.text('근처 매장 알림'), matching: find.byType(InkWell)).first,
+        matching: find.byType(Switch),
+      ),
+    );
+    expect(nearbySwitch().value, isFalse);
+    await tester.tap(find.text('근처 매장 알림'));
+    await tester.pumpAndSettle();
+    expect(nearbySwitch().value, isTrue);
   });
 
   testWidgets('추가 화면에서 빈 칸으로 저장하면 비어 있는 칸을 알려 준다', (tester) async {
