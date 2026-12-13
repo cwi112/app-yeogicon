@@ -67,6 +67,10 @@ class AppBottomNav extends StatelessWidget {
           labelFontFamily: AppTextStyles.fontFamily,
           labelFontWeight: FontWeight.w500,
           selectedLabelFontWeight: FontWeight.w700,
+          // 화면이 넘어가는 동안에도 바를 그린다. 기본값(true)은 넘어가는 동안 숨겼다가 끝나고 나타나서,
+          // 바코드 화면에서 돌아올 때 바가 한 박자 늦게 "툭" 떴다.
+          // 패키지가 경고하는 부작용(넘어가는 동안 위쪽 글자가 잠깐 안 보임)이 생기면 되돌린다.
+          autoHideOnPageTransition: false,
         ),
       );
     }
