@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
@@ -14,30 +15,21 @@ import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
 class ShellView extends BaseView<ShellViewModel> {
   const ShellView({super.key});
 
+  // 두 OS 모두 같은 아이콘을 쓴다. 아이폰 유리 바에도 애플 기본 아이콘(SF Symbols) 대신 이 아이콘을 그림으로 넣는다
   static const _items = [
     AppBottomNavItem(
       label: '내 기프티콘',
       // 티켓 모양
       icon: Icons.confirmation_number_outlined,
       activeIcon: Icons.confirmation_number_rounded,
-      symbol: 'ticket',
-      activeSymbol: 'ticket.fill',
     ),
     AppBottomNavItem(
       label: '주변 매장',
-      // 위치 핀 모양
-      icon: Icons.location_on_outlined,
+      // 가운데 구멍 뚫린 물방울 핀 (안 고름: 테두리만, 고름: 꽉 찬 핀)
+      icon: LucideIcons.mapPin,
       activeIcon: Icons.location_on_rounded,
-      symbol: 'mappin.and.ellipse',
-      activeSymbol: 'mappin.and.ellipse',
     ),
-    AppBottomNavItem(
-      label: '설정',
-      icon: CupertinoIcons.gear_alt,
-      activeIcon: CupertinoIcons.gear_alt_fill,
-      symbol: 'gearshape',
-      activeSymbol: 'gearshape.fill',
-    ),
+    AppBottomNavItem(label: '설정', icon: CupertinoIcons.gear_alt, activeIcon: CupertinoIcons.gear_alt_fill),
   ];
 
   @override

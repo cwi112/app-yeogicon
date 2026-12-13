@@ -7,23 +7,14 @@ import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 
 class AppBottomNavItem {
-  const AppBottomNavItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-    required this.symbol,
-    required this.activeSymbol,
-  });
+  const AppBottomNavItem({required this.label, required this.icon, required this.activeIcon});
 
   final String label;
 
-  /// iOS 26 미만·Android에서 쓰는 머티리얼 아이콘 (고름 / 안 고름)
+  /// 탭 아이콘 (안 고름 / 고름). 두 OS가 같은 아이콘을 쓴다.
+  /// iOS 26 이상 리퀴드 글라스 바에는 이 아이콘을 그림으로 바꿔 넣는다 (애플 기본 아이콘 안 씀)
   final IconData icon;
   final IconData activeIcon;
-
-  /// iOS 26 이상 진짜 리퀴드 글라스 바에서 쓰는 SF Symbols 이름
-  final String symbol;
-  final String activeSymbol;
 }
 
 /// 화면 아래에 떠 있는 하단 메뉴. 화면 위에 겹쳐 두고, 목록은 [contentInset]만큼 아래를 비운다.
@@ -56,7 +47,7 @@ class AppBottomNav extends StatelessWidget {
         child: CNTabBar(
           items: [
             for (final item in items)
-              CNTabBarItem(label: item.label, icon: CNSymbol(item.symbol), activeIcon: CNSymbol(item.activeSymbol)),
+              CNTabBarItem(label: item.label, customIcon: item.icon, activeCustomIcon: item.activeIcon),
           ],
           currentIndex: currentIndex,
           onTap: onTap,
