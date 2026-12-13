@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.1 · 하단 메뉴와 설정\n\n[바뀐 점]\n• 하단 메뉴 아이콘을 티켓 · 위치 핀으로 바꾸고 크기와 간격을 다듬음\n• 설정에 알림 메뉴 (만료 알림 · 알림 시점 · 알림 시각 · 근처 매장 알림, 실제 알림은 준비 중)\n• 설정에서 바코드 화면 밝게 켜고 끄기\n• 설정에서 위치 권한 화면 바로 열기\n• 사용함에서 다시 사용 가능으로 옮긴 뒤 닫을 때는 사용 여부를 묻지 않음\n\n[이렇게 써 봐 주세요]\n1. 하단 메뉴 아이콘과 이름 간격이 괜찮은지\n2. 설정에서 화면 밝게를 끄고 바코드를 열면 밝기가 그대로인지\n3. 사용함 기프티콘을 다시 사용 가능으로 옮기고 닫으면 묻지 않는지"
+    "text": "1.4.2 · 하단 메뉴 바로 보이기\n\n[바뀐 점]\n• 바코드 화면 등에서 뒤로 올 때 하단 메뉴가 늦게 나타나던 문제 수정 (화면과 함께 보임)\n\n[이렇게 써 봐 주세요]\n1. 기프티콘을 눌러 바코드 화면을 열고 뒤로 올 때 하단 메뉴가 계속 보이는지\n2. 화면이 넘어가는 동안 위쪽 제목이나 글자가 깜빡이거나 잠깐 사라지지 않는지\n3. 밀어서 뒤로 가기를 하다가 멈췄을 때도 화면이 이상하지 않은지"
   },
   {
     "language": "en-US",
-    "text": "1.4.1 · Tab bar and settings\n\n[CHANGES]\n• New ticket and pin tab icons with better spacing\n• Notification settings menu (alerts coming soon)\n• Turn barcode screen brightness on or off\n• Open location permission settings from the app\n• No used question after moving a gifticon back to usable"
+    "text": "1.4.2 · Tab bar stays visible\n\n[CHANGES]\n• The tab bar no longer appears late when you come back from another screen"
   }
 ]
