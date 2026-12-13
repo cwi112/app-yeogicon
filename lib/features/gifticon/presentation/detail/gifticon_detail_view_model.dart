@@ -3,6 +3,7 @@ import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/features/settings/data/app_settings.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/ui.dart';
@@ -37,7 +38,9 @@ class GifticonDetailViewModel extends BaseViewModel {
   @override
   void onReady() {
     super.onReady();
-    if (gifticon?.isUsable(today) ?? false) _setBrightness(max: true);
+    // 설정에서 "화면 밝게"를 끄면 밝기를 그대로 둔다
+    final brighten = Get.find<AppSettings>().brightenBarcode.value;
+    if (brighten && (gifticon?.isUsable(today) ?? false)) _setBrightness(max: true);
   }
 
   @override
@@ -106,6 +109,8 @@ class GifticonDetailViewModel extends BaseViewModel {
   }
 
   void undoUsed() {
+    // 방금 사용함에서 되돌린 거라, 닫을 때 "사용하셨나요?"를 묻지 않는다
+    _askedUsed = true;
     _repository.setUsed(id, used: false);
     AppToast.show('다시 사용 가능으로 옮겼어요');
   }

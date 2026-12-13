@@ -37,7 +37,9 @@ class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static const double barHeight = 62;
+  static const double barHeight = 58;
+  static const double _iconSize = 22;
+  static const double _labelGap = 5;
   static const double _sideGap = 16;
   static const double _bottomGap = 16;
 
@@ -59,6 +61,9 @@ class AppBottomNav extends StatelessWidget {
           currentIndex: currentIndex,
           onTap: onTap,
           tint: AppColors.brand,
+          // 배민 하단 메뉴와 같은 크기: 아이콘 20pt, 이름 10pt (아이콘 기본값 24는 이름과 붙어 보였다)
+          iconSize: _iconSize - 2,
+          labelFontSize: 10,
           labelFontFamily: AppTextStyles.fontFamily,
           labelFontWeight: FontWeight.w500,
           selectedLabelFontWeight: FontWeight.w700,
@@ -144,8 +149,8 @@ class _NavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(selected ? item.activeIcon : item.icon, size: 24, color: color),
-              const SizedBox(height: 4),
+              Icon(selected ? item.activeIcon : item.icon, size: AppBottomNav._iconSize, color: color),
+              const SizedBox(height: AppBottomNav._labelGap),
               Text(
                 item.label,
                 textAlign: TextAlign.center,
