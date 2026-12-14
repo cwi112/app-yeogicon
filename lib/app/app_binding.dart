@@ -1,4 +1,6 @@
+import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/settings/data/app_settings.dart';
 
@@ -7,6 +9,6 @@ class AppBinding extends BaseBinding {
   @override
   void dependencies() {
     put(GifticonRepository()..seedSamples(), permanent: true);
-    put(AppSettings(), permanent: true);
+    put(AppSettings(Get.find<SharedPreferences>()), permanent: true);
   }
 }

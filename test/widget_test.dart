@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/theme/app_theme.dart';
@@ -9,7 +10,11 @@ import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_v
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 
 void main() {
-  setUp(Get.reset);
+  setUp(() async {
+    Get.reset();
+    SharedPreferences.setMockInitialValues({});
+    Get.put(await SharedPreferences.getInstance(), permanent: true);
+  });
 
   testWidgets('홈에 이번 주 만료 개수, 절취선 탭, 묶음 목록이 보인다', (tester) async {
     await tester.pumpWidget(const App());
@@ -38,6 +43,30 @@ void main() {
     expect(find.bySemanticsLabel('사용함 3'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3)); // 안내 메시지가 사라질 때까지
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('앱을 전환하면 바코드 화면만 가리고, 돌아오면 다시 보인다', (tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    final cover = find.bySemanticsLabel('가려진 화면');
+
+    // 홈 목록은 가리지 않는다
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(cover, findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    await tester.tap(find.text('카페 아메리카노 T'));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(cover, findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(cover, findsNothing);
+    expect(find.text('3일'), findsOneWidget);
   });
 
   group('바코드를 띄웠다가 뒤로 가면 사용 여부를 묻는다', () {

@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.3 · 아이콘 통일, 누름 효과 정리\n\n[바뀐 점]\n• 하단 메뉴 아이콘을 아이폰·안드로이드 모두 같은 모양으로 통일 (주변 매장은 가운데 구멍 뚫린 핀)\n• 버튼이나 목록을 누르거나 꾹 눌렀을 때 나오던 회색 효과와 말풍선 제거\n• 오픈소스 라이선스에 아이콘 라이선스(Lucide) 추가\n\n[이렇게 써 봐 주세요]\n1. 하단 메뉴 세 아이콘(티켓, 구멍 뚫린 핀, 톱니바퀴)이 고를 때와 안 고를 때 모두 또렷하게 보이는지\n2. 목록 줄, 버튼, 뒤로 버튼을 꾹 눌러도 회색 덮개나 말풍선이 뜨지 않는지\n3. 설정의 오픈소스 라이선스에 Lucide가 보이는지"
+    "text": "1.4.4 · 설정 저장, 바코드 가리기\n\n[바뀐 점]\n• 설정(화면 밝게, 만료 알림, 근처 매장 알림)이 휴대폰에 저장되어 앱을 다시 켜도 그대로 유지\n• 바코드 화면을 보다가 앱을 전환하면 최근 앱 화면에서 바코드를 가림 (남색 바탕과 여기콘 글자)\n\n[이렇게 써 봐 주세요]\n1. 설정에서 화면 밝게를 끄고 앱을 완전히 종료한 뒤 다시 켰을 때 꺼진 채로 있는지\n2. 바코드 화면에서 아래에서 쓸어 올려 멈췄을 때 최근 앱 카드에 바코드가 안 보이는지\n3. 앱으로 돌아오면 바코드가 바로 다시 보이는지, 홈 목록 화면은 가려지지 않는지"
   },
   {
     "language": "en-US",
-    "text": "1.4.3 · Unified icons\n\n[CHANGES]\n• Same tab bar icons on iPhone and Android\n• Removed the press and long-press highlight on buttons and rows"
+    "text": "1.4.4 · Settings saved, barcode hidden\n\n[CHANGES]\n• Settings are kept after restarting the app\n• The barcode is hidden in the app switcher"
   }
 ]

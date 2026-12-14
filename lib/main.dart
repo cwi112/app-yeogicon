@@ -2,7 +2,9 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/core/config/app_env.dart';
 import 'package:yeogicon/core/licenses/asset_licenses.dart';
@@ -23,6 +25,9 @@ Future<void> main() async {
       onAuthFailed: (e) => log('네이버 지도 인증 실패: $e', name: 'NaverMap'),
     );
   }
+
+  // 설정 값 저장소 (휴대폰 안). 앱이 켜지기 전에 열어 두고 AppBinding의 AppSettings가 쓴다
+  Get.put(await SharedPreferences.getInstance(), permanent: true);
 
   runApp(const App());
 }

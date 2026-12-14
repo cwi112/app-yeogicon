@@ -16,6 +16,7 @@ import 'package:yeogicon/shared/widgets/app_button.dart';
 import 'package:yeogicon/shared/widgets/app_top_bar.dart';
 import 'package:yeogicon/shared/widgets/coupon_shape.dart';
 import 'package:yeogicon/shared/widgets/empty_view.dart';
+import 'package:yeogicon/shared/widgets/privacy_cover.dart';
 
 /// 바코드 보기: 바탕은 기프티콘 종류 색, 그 위에 흰 쿠폰 한 장. 절취선 위는 남은 날, 아래는 바코드
 ///
@@ -39,7 +40,10 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
     // 색 바탕이라 위쪽 상태 표시줄(시간·배터리) 아이콘을 밝게
     child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
-      child: Obx(() => ColoredBox(color: _background(), child: super.build(context))),
+      // 최근 앱 화면에 바코드가 찍히지 않게 가린다 (이 화면에서만)
+      child: PrivacyCover(
+        child: Obx(() => ColoredBox(color: _background(), child: super.build(context))),
+      ),
     ),
   );
 
