@@ -46,7 +46,7 @@ class MyLocationMarker {
 
 /// 네이버 기본 위치 추적에 여기콘 모양을 입힌다.
 ///
-/// 기본 추적기는 모드가 바뀔 때마다 파란 기본 아이콘으로 되돌리므로 그 뒤에 다시 입힌다.
+/// 위치 받기·지도 따라가기는 기본 추적기를 그대로 쓰고, 그림 바꾸기만 직접 한다.
 class YeogiconLocationTracker extends NDefaultMyLocationTracker {
   YeogiconLocationTracker({required this.marker, this.onLocated});
 
@@ -66,10 +66,14 @@ class YeogiconLocationTracker extends NDefaultMyLocationTracker {
     onLocated?.call(latLng);
   }
 
+  /// 기본 처리(super)는 부르지 않는다. 기본 처리는 모드가 바뀔 때마다 패키지의 파란 기본 그림을
+  /// 다시 넣는데, 아이폰에서 오래 백그라운드에 있던 앱이 깨어날 때 그 그림을 못 읽으면
+  /// 패키지 코드가 앱을 멈춘다 (1.4.4 충돌 기록). 끌 때는 숨기기만 하고, 켤 때는 여기콘 모양만 입힌다.
   @override
   void onChangeTrackingMode(NLocationOverlay locationOverlay, NLocationTrackingMode mode) {
-    super.onChangeTrackingMode(locationOverlay, mode);
-    if (mode != NLocationTrackingMode.none) marker.applyTo(locationOverlay);
+    final on = mode != NLocationTrackingMode.none;
+    if (on) marker.applyTo(locationOverlay);
+    locationOverlay.setIsVisible(on);
   }
 }
 
