@@ -43,7 +43,8 @@ class NearbySheet extends StatelessWidget {
   final DraggableScrollableController controller;
   final NearbySheetSizes sizes;
 
-  /// 목록 맨 아래 여백. 마지막 줄이 하단 메뉴에 가리지 않게
+  /// 하단 메뉴가 차지하는 높이(화면 아래에서 메뉴 윗변까지). 목록은 이 위에서 끝나고,
+  /// 그 아래는 빈 시트 바탕이라 메뉴 뒤로 목록이 비쳐 지나가지 않는다
   final double bottomInset;
 
   static const _radius = BorderRadius.vertical(top: Radius.circular(22));
@@ -70,11 +71,21 @@ class NearbySheet extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Obx(() {
             final places = vm.sorted;
-            return CustomScrollView(
+            // 펼쳐서 하단 메뉴가 숨으면 그 자리까지 목록을 쓴다
+            final navSpace = vm.sheetExpanded ? MediaQuery.paddingOf(context).bottom : bottomInset;
+            final list = CustomScrollView(
               controller: scroll,
               slivers: [
-                SliverToBoxAdapter(
-                  child: _Header(vm: vm, places: places),
+                // 머리는 목록을 올려도 위에 붙어 있고, 목록이 밑으로 지나가면 살짝 그림자가 진다
+                PinnedHeaderSliver(
+                  child: ListenableBuilder(
+                    listenable: scroll,
+                    builder: (_, _) => _Header(
+                      vm: vm,
+                      places: places,
+                      lifted: scroll.hasClients && scroll.positions.length == 1 && scroll.offset > 0,
+                    ),
+                  ),
                 ),
                 SliverList.builder(
                   itemCount: places.length,
@@ -87,7 +98,17 @@ class NearbySheet extends StatelessWidget {
                       child: Text('장소 검색: 카카오맵', style: AppTextStyles.tiny.copyWith(color: AppColors.placeholder)),
                     ),
                   ),
-                SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
+                const SliverToBoxAdapter(child: Height(16)),
+              ],
+            );
+            return Column(
+              children: [
+                Expanded(child: list),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  height: navSpace,
+                ),
               ],
             );
           }),
@@ -99,10 +120,13 @@ class NearbySheet extends StatelessWidget {
 
 /// 손잡이 + "쓸 수 있는 매장 N곳" + 가장 가까운 곳 한 줄. 접힘일 때는 이것만 보인다
 class _Header extends StatelessWidget {
-  const _Header({required this.vm, required this.places});
+  const _Header({required this.vm, required this.places, required this.lifted});
 
   final NearbyViewModel vm;
   final List<NearbyPlace> places;
+
+  /// 목록이 머리 밑으로 올라가 있음 → 아래쪽에 옅은 그림자
+  final bool lifted;
 
   @override
   Widget build(BuildContext context) {
@@ -130,8 +154,15 @@ class _Header extends StatelessWidget {
       final near = places.first;
       sub = '가장 가까운 곳: ${near.name} ${vm.distanceLabel(near)}';
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        boxShadow: [
+          BoxShadow(color: Color(lifted ? 0x1417202E : 0x0017202E), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -174,20 +205,18 @@ class _PlaceRow extends StatelessWidget {
       child: InkWell(
         onTap: () => vm.focus(place),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-          decoration: BoxDecoration(
-            border: first ? null : const Border(top: BorderSide(color: AppColors.divider)),
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          foregroundDecoration: first ? null : const _InsetTopLine(left: 20 + 44 + 14, color: AppColors.divider),
           child: Row(
             children: [
-              ShopLogo(category: vm.categoryOf(place.shop), size: 40),
-              const Width(12),
+              ShopLogo(category: vm.categoryOf(place.shop), size: 44),
+              const Width(14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(place.name, style: AppTextStyles.itemTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const Height(2),
+                    const Height(4),
                     Text.rich(
                       TextSpan(
                         children: [
@@ -215,6 +244,36 @@ class _PlaceRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 줄 위쪽 구분선을 왼쪽 [left]만큼 띄우고 긋는다 (로고 아래로는 선이 지나가지 않게)
+class _InsetTopLine extends Decoration {
+  const _InsetTopLine({required this.left, required this.color});
+
+  final double left;
+  final Color color;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _InsetTopLinePainter(left, color);
+}
+
+class _InsetTopLinePainter extends BoxPainter {
+  _InsetTopLinePainter(this.left, this.color);
+
+  final double left;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final width = configuration.size?.width ?? 0;
+    canvas.drawLine(
+      offset + Offset(left, 0.5),
+      offset + Offset(width, 0.5),
+      Paint()
+        ..color = color
+        ..strokeWidth = 1,
     );
   }
 }
