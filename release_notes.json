@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.5 · 앱 종료 시 충돌 수정\n\n[바뀐 점]\n• 지도 탭을 연 뒤 앱을 오래 백그라운드에 두었다가 끄면 충돌 알림이 뜨던 문제 수정\n\n[이렇게 써 봐 주세요]\n1. 주변 매장 탭을 연 뒤 홈으로 나가 몇 시간 둔 다음, 앱 전환 화면에서 밀어 껐을 때 충돌 알림이 뜨지 않는지\n2. 앱으로 돌아왔을 때 지도의 내 위치 표시(남색 점과 부채꼴)가 그대로 보이는지"
+    "text": "1.4.6 · 주변 매장 목록\n\n[바뀐 점]\n• 주변 매장 탭 지도 아래에 끌어 올리는 목록이 생김. 지금 찾은 매장을 가까운 순으로, 쓸 수 있는 개수와 가장 급한 남은 날과 함께 보여 줌\n• 목록은 접힘 · 중간 · 펼침 세 높이. 끄는 동안 지도가 절반만큼 따라 움직여 보던 곳이 지도 가운데에 머묾\n• 목록을 끝까지 펼치면 하단 메뉴가 아래로 숨고 지도 보기 버튼이 나옴\n\n[이렇게 써 봐 주세요]\n1. 목록을 천천히 끌어 올리고 내릴 때 지도가 부드럽게 따라오는지, 손을 떼도 지도가 튀지 않는지\n2. 끝까지 펼쳤을 때 하단 메뉴가 깜빡임 없이 숨고, 지도 보기를 누르면 다시 올라오는지\n3. 목록에서 매장을 누르면 목록이 접히고 매장 카드가 뜨는지"
   },
   {
     "language": "en-US",
-    "text": "1.4.5 · Crash fix\n\n[CHANGES]\n• Fixed a crash when closing the app after it stayed in the background for a long time"
+    "text": "1.4.6 · Nearby store list\n\n[CHANGES]\n• Added a draggable list of nearby stores under the map\n• The bottom menu hides when the list is fully expanded"
   }
 ]
