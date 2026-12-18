@@ -76,16 +76,17 @@ class NearbySheet extends StatelessWidget {
             final list = CustomScrollView(
               controller: scroll,
               slivers: [
-                // 머리는 목록을 올려도 위에 붙어 있고, 목록이 밑으로 지나가면 살짝 그림자가 진다
+                // 손잡이만 목록을 올려도 위에 붙어 있고, 내용이 밑으로 지나가면 살짝 그림자가 진다
                 PinnedHeaderSliver(
                   child: ListenableBuilder(
                     listenable: scroll,
-                    builder: (_, _) => _Header(
-                      vm: vm,
-                      places: places,
-                      lifted: scroll.hasClients && scroll.positions.length == 1 && scroll.offset > 0,
-                    ),
+                    builder: (_, _) =>
+                        _Handle(lifted: scroll.hasClients && scroll.positions.length == 1 && scroll.offset > 0),
                   ),
+                ),
+                // 제목·요약은 목록과 함께 위로 밀려 올라간다
+                SliverToBoxAdapter(
+                  child: _Header(vm: vm, places: places),
                 ),
                 SliverList.builder(
                   itemCount: places.length,
@@ -118,15 +119,40 @@ class NearbySheet extends StatelessWidget {
   }
 }
 
-/// 손잡이 + "쓸 수 있는 매장 N곳" + 가장 가까운 곳 한 줄. 접힘일 때는 이것만 보인다
+/// 시트 맨 위 손잡이. 목록을 올려도 위에 붙어 있다
+class _Handle extends StatelessWidget {
+  const _Handle({required this.lifted});
+
+  /// 내용이 손잡이 밑으로 올라가 있음 → 아래쪽에 옅은 그림자
+  final bool lifted;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        boxShadow: [
+          BoxShadow(color: Color(lifted ? 0x1417202E : 0x0017202E), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Container(
+        width: 36,
+        height: 4,
+        decoration: BoxDecoration(color: AppColors.perforation, borderRadius: BorderRadius.circular(2)),
+      ),
+    );
+  }
+}
+
+/// "쓸 수 있는 매장 N곳" + 가장 가까운 곳 한 줄. 접힘일 때는 손잡이와 이것만 보인다
 class _Header extends StatelessWidget {
-  const _Header({required this.vm, required this.places, required this.lifted});
+  const _Header({required this.vm, required this.places});
 
   final NearbyViewModel vm;
   final List<NearbyPlace> places;
-
-  /// 목록이 머리 밑으로 올라가 있음 → 아래쪽에 옅은 그림자
-  final bool lifted;
 
   @override
   Widget build(BuildContext context) {
@@ -154,26 +180,11 @@ class _Header extends StatelessWidget {
       final near = places.first;
       sub = '가장 가까운 곳: ${near.name} ${vm.distanceLabel(near)}';
     }
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        boxShadow: [
-          BoxShadow(color: Color(lifted ? 0x1417202E : 0x0017202E), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 8, bottom: 12),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(color: AppColors.perforation, borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
           title,
           if (sub != null) ...[
             const Height(4),
