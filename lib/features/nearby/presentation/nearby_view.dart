@@ -175,6 +175,7 @@ class _NearbyMapState extends State<_NearbyMap> {
   final _sheetPx = ValueNotifier<double?>(null);
 
   Worker? _selectedWorker;
+  Timer? _meTimer;
 
   @override
   void initState() {
@@ -199,6 +200,32 @@ class _NearbyMapState extends State<_NearbyMap> {
     _sheetPx.value = px;
     // 중간과 펼침의 가운데를 넘으면 하단 메뉴를 숨긴다
     vm.onSheetExpanded(px > (sizes.middle + sizes.expanded) / 2);
+    // 시트가 멈추면(0.2초 더 안 움직이면) 내 위치가 보일 때 그쪽으로 부드럽게 맞춘다
+    _meTimer?.cancel();
+    _meTimer = Timer(const Duration(milliseconds: 200), () => _centerOnMe(sizes));
+  }
+
+  /// 내 위치 점이 지금 보이는 지도 안에 있으면, 시트 높이와 상관없이 점을 보이는 지도 가운데로 부드럽게 옮긴다.
+  /// 끄는 동안 민 지도 그림은 그대로 두고 카메라만 애니메이션으로 옮겨서 뚝 끊기지 않는다.
+  /// 매장을 골라 둔 때(매장에 맞춰 둔 화면)와 점이 화면 밖일 때(사용자가 다른 곳을 보는 중)는 건드리지 않는다
+  Future<void> _centerOnMe(NearbySheetSizes sizes) async {
+    final map = _map;
+    final me = vm.me.value;
+    if (!mounted || map == null || me == null || vm.selected.value != null || !_sheet.isAttached) return;
+    final px = _sheet.pixels;
+    final insets = MediaQuery.paddingOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    // 지도 자체 좌표 → 화면 좌표: 지도는 overscan만큼 위로 크게 깔려 있고, 시트를 따라 _mapShift만큼 밀려 있다
+    final p = await map.latLngToScreenLocation(me);
+    final y = p.y - _overscanOf(sizes) + _mapShift(sizes, px);
+    final top = insets.top;
+    final bottom = sizes.screen - px;
+    if (!mounted || p.x < 0 || p.x > width || y < top || y > bottom) return;
+    // 이미 가운데 근처면 그대로
+    if ((y - (top + bottom) / 2).abs() < 12 && (p.x - width / 2).abs() < 12) return;
+    await map.updateCamera(
+      NCameraUpdate.scrollAndZoomTo(target: me)..setAnimation(duration: const Duration(milliseconds: 350)),
+    );
   }
 
   static double _overscanOf(NearbySheetSizes s) => (s.middle - s.collapsed) / 2 + 8;
@@ -235,6 +262,7 @@ class _NearbyMapState extends State<_NearbyMap> {
   void dispose() {
     _areaTimer?.cancel();
     _areaFade?.cancel();
+    _meTimer?.cancel();
     _placesWorker?.dispose();
     _researchWorker?.dispose();
     _selectedWorker?.dispose();
@@ -280,28 +308,35 @@ class _NearbyMapState extends State<_NearbyMap> {
                 onMapTapped: (_, _) => vm.select(null),
               ),
             ),
+            // 시트 위에 붙어 다니는 내 위치 버튼·카드. 시트보다 아래 층이라 숨을 때 시트 뒤로 내려간다
+            ValueListenableBuilder<double?>(
+              valueListenable: _sheetPx,
+              builder: (_, px, child) {
+                final top = px ?? sizes.middle;
+                // 중간보다 조금 더 올리면 시트 뒤로 쏙 내려가 숨고, 다시 내리면 올라온다
+                final hidden = top > sizes.middle + 40;
+                return Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: top + 12,
+                  child: IgnorePointer(
+                    ignoring: hidden,
+                    child: AnimatedSlide(
+                      offset: hidden ? const Offset(0, 1.6) : Offset.zero,
+                      duration: const Duration(milliseconds: 220),
+                      curve: hidden ? Curves.easeInCubic : Curves.easeOutCubic,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: _floating(),
+            ),
             NearbySheet(
               vm: vm,
               controller: _sheet,
               sizes: sizes,
               bottomInset: insets.bottom + AppBottomNav.contentInset,
-            ),
-            ValueListenableBuilder<double?>(
-              valueListenable: _sheetPx,
-              builder: (_, px, child) {
-                final top = px ?? sizes.middle;
-                return Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: top + 12,
-                  // 펼침 쪽으로 올라가면 내 위치 버튼·카드는 흐려지며 사라진다
-                  child: IgnorePointer(
-                    ignoring: top > sizes.middle + 40,
-                    child: Opacity(opacity: (1 - (top - sizes.middle) / 80).clamp(0.0, 1.0), child: child),
-                  ),
-                );
-              },
-              child: _floating(),
             ),
             Positioned(
               left: 0,
