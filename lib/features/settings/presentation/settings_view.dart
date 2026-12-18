@@ -24,7 +24,7 @@ class SettingsView extends BaseView<SettingsViewModel> {
   @override
   Widget body(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, AppBottomNav.contentInset),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, AppBottomNav.contentInset),
       children: [
         SizedBox(
           height: 52,

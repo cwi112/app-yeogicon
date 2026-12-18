@@ -253,7 +253,8 @@ class _NearbyMapState extends State<_NearbyMap> {
 
   NearbySheetSizes _sizesOf(double screen, EdgeInsets insets) {
     // 하단 메뉴 윗변 (아래에서 잰 높이)
-    final navTop = insets.bottom + AppBottomNav.contentInset - 12;
+    // 일반 하단 메뉴(안드로이드 등)는 화면 밖에 있어서 0, 떠 있는 유리 바는 그 윗변
+    final navTop = AppBottomNav.floating ? insets.bottom + AppBottomNav.contentInset - 12 : insets.bottom;
     final collapsed = navTop + 104; // 메뉴 위로 시트 머리(손잡이·제목·요약)가 다 보이게
     final expanded = screen - (insets.top + 60);
     final middle = (screen * 0.45).clamp(collapsed + 120, expanded - 80).toDouble();
