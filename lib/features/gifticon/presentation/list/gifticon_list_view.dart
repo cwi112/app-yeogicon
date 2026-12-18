@@ -93,8 +93,8 @@ class _TabPage extends StatelessWidget {
               SliverFillRemaining(hasScrollBody: false, child: _EmptyTab(tab: tab))
             else
               SliverPadding(
-                // 맨 아래 카드가 떠 있는 하단 메뉴에 가리지 않게 그만큼 더 띄운다
-                padding: const EdgeInsets.fromLTRB(
+                // 맨 아래 카드가 하단 메뉴에 가리지 않게 띄운다 (떠 있는 유리 바일 때만 크게)
+                padding: EdgeInsets.fromLTRB(
                   AppDimens.pageGutter,
                   0,
                   AppDimens.pageGutter,

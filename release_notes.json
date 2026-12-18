@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.8 · 주변 매장 목록 다듬기\n\n[바뀐 점]\n• 목록이 하단 메뉴 윗선에서 끝나 메뉴 뒤로 매장이 비쳐 보이지 않음. 끝까지 펼쳐 메뉴가 숨으면 그 자리까지 목록을 씀\n• 목록 줄 간격을 넓히고 로고를 조금 키움\n• 목록을 올려도 손잡이는 위에 붙어 있고, 목록이 밑으로 지나가면 옅은 경계가 생김\n• 손잡이를 가늘고 연하게 바꿈\n\n[이렇게 써 봐 주세요]\n1. 중간 · 접힘 높이에서 하단 메뉴 주변에 목록이 비쳐 보이지 않는지, 접혔을 때 제목과 요약 줄이 다 보이는지\n2. 끝까지 펼친 뒤 목록을 올리면 손잡이만 남고 제목은 함께 올라가는지\n3. 목록 간격이 읽기 편한지"
+    "text": "1.4.9 · 하단 메뉴와 매장 필터 다듬기\n\n[바뀐 점]\n• iOS 26 이상 아이폰: 떠 있는 유리 메뉴는 그대로, 목록이 메뉴 뒤로 끝까지 이어지고 좌우 빈 띠가 없어짐\n• iOS 26 미만 아이폰과 안드로이드: 화면 아래에 붙은 일반 하단 메뉴로 바뀜. 목록을 끝까지 펼쳐도 메뉴가 숨지 않음\n• 주변 매장 위쪽 필터에 매장 종류 아이콘이 붙고 그림자가 또렷해짐\n\n[이렇게 써 봐 주세요]\n1. iOS 26 이상: 유리 메뉴 좌우에 흰 띠 없이 지도와 목록이 보이는지, 끝까지 펼치면 메뉴가 숨는지\n2. 필터 칩마다 아이콘이 맞게 나오는지\n3. 내 기프티콘 · 설정 목록 맨 아래가 메뉴에 가리지 않는지"
   },
   {
     "language": "en-US",
-    "text": "1.4.8 · Nearby store list polish\n\n[CHANGES]\n• The list no longer shows behind the bottom menu\n• More room between list rows\n• The sheet handle stays on top and is more subtle"
+    "text": "1.4.9 · Bottom menu and store filter polish\n\n[CHANGES]\n• Standard bottom menu on Android and on iPhones before iOS 26\n• Store filters now show a category icon"
   }
 ]

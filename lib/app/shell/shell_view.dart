@@ -11,7 +11,8 @@ import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
 
 /// 하단 탭이 있는 첫 화면. 탭을 오가도 각 탭의 스크롤 위치가 유지되도록 IndexedStack을 쓴다.
 ///
-/// 하단 메뉴는 화면 위에 떠 있어 목록이 그 뒤로 비쳐 지나간다. 각 탭 목록은 AppBottomNav.contentInset만큼 아래를 비운다.
+/// 리퀴드 글라스 아이폰: 하단 메뉴가 화면 위에 떠 있어 목록이 그 뒤로 지나가고, 주변 매장 목록을 펼치면 아래로 숨는다.
+/// 그 밖(iOS 26 미만, Android): 화면 맨 아래에 붙은 일반 하단 메뉴. 탭 화면은 그 위에서 끝나고 메뉴는 숨지 않는다.
 class ShellView extends BaseView<ShellViewModel> {
   const ShellView({super.key});
 
@@ -42,33 +43,49 @@ class ShellView extends BaseView<ShellViewModel> {
   @override
   bool get useSafeArea => false;
 
-  @override
-  Widget body(BuildContext context) => Stack(
-    children: [
-      Obx(
-        () => IndexedStack(
-          index: controller.index.value,
-          children: const [GifticonListView(), NearbyView(), SettingsView()],
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: Obx(() {
-          final hidden = controller.navHidden;
-          // 없애지 않고 아래로 밀어 숨긴다. 아이폰 유리 바는 없앴다 다시 만들면 고른 탭이 깜빡인다
-          return IgnorePointer(
-            ignoring: hidden,
-            child: AnimatedSlide(
-              offset: hidden ? const Offset(0, 1.5) : Offset.zero,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
-              child: AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select),
-            ),
-          );
-        }),
-      ),
-    ],
+  Widget _tabs() => Obx(
+    () =>
+        IndexedStack(index: controller.index.value, children: const [GifticonListView(), NearbyView(), SettingsView()]),
   );
+
+  Widget _nav() =>
+      Obx(() => AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select));
+
+  @override
+  Widget body(BuildContext context) {
+    if (!AppBottomNav.floating) {
+      // 일반 하단 메뉴: 탭 화면 아래에 붙인다. 메뉴가 아래 안전 영역을 맡으므로 탭 화면에서는 뺀다
+      return Column(
+        children: [
+          Expanded(
+            child: MediaQuery.removePadding(context: context, removeBottom: true, child: _tabs()),
+          ),
+          _nav(),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        _tabs(),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Obx(() {
+            final hidden = controller.navHidden;
+            // 없애지 않고 아래로 밀어 숨긴다. 아이폰 유리 바는 없앴다 다시 만들면 고른 탭이 깜빡인다
+            return IgnorePointer(
+              ignoring: hidden,
+              child: AnimatedSlide(
+                offset: hidden ? const Offset(0, 1.5) : Offset.zero,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                child: _nav(),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
 }
