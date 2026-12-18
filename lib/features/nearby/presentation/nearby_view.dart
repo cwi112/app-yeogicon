@@ -8,6 +8,8 @@ import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_shadows.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/features/nearby/presentation/my_location_marker.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_place_card.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_sheet.dart';
@@ -415,7 +417,14 @@ class _NearbyMapState extends State<_NearbyMap> {
     top: insets.top + 10,
     child: Column(
       children: [
-        Obx(() => _ShopFilter(shops: vm.shops, selected: vm.filter.value, onSelect: vm.setFilter)),
+        Obx(
+          () => _ShopFilter(
+            shops: vm.shops,
+            selected: vm.filter.value,
+            onSelect: vm.setFilter,
+            categoryOf: vm.categoryOf,
+          ),
+        ),
         const Height(10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -535,11 +544,20 @@ class _ResearchButton extends StatelessWidget {
 
 /// 위쪽 브랜드 필터: 전체 + 가진 기프티콘의 교환처. 옆으로 밀어서 넘긴다.
 class _ShopFilter extends StatefulWidget {
-  const _ShopFilter({required this.shops, required this.selected, required this.onSelect});
+  const _ShopFilter({required this.shops, required this.selected, required this.onSelect, required this.categoryOf});
 
   final List<String> shops;
   final String? selected;
   final ValueChanged<String?> onSelect;
+
+  /// 칩 앞 아이콘: 그 교환처 기프티콘의 종류(카페·디저트·음식·편의점…) 아이콘
+  final GifticonCategory Function(String shop) categoryOf;
+
+  /// 작은 칩은 지도 위에서 넓게 번지는 그림자보다 짧고 또렷한 그림자가 잘 보인다
+  static const _shadow = [
+    BoxShadow(color: Color(0x2917202E), blurRadius: 10, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x1417202E), blurRadius: 2, offset: Offset(0, 1)),
+  ];
 
   @override
   State<_ShopFilter> createState() => _ShopFilterState();
@@ -580,55 +598,94 @@ class _ShopFilterState extends State<_ShopFilter> {
     final onSelect = widget.onSelect;
     if (shops.isEmpty) return const SizedBox.shrink();
     final items = <(String, String?)>[('전체', null), for (final s in shops) (s, s)];
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        // 칩이 몇 개 안 돼서 모두 만들어 두고, 고른 칩으로 밀 수 있게 한다
-        scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
-        scrollDirection: Axis.horizontal,
-        // 그림자가 잘리지 않게 위아래 여유
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        clipBehavior: Clip.none,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const Width(8),
-        itemBuilder: (_, i) {
-          final (label, value) = items[i];
-          final on = value == selected;
-          return Semantics(
-            key: on ? _selectedKey : null,
-            selected: on,
-            button: true,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              decoration: BoxDecoration(
-                color: on ? AppColors.primary : AppColors.paper,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: AppShadows.floating,
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                shape: const StadiumBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onSelect(value),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Center(
-                      child: Text(
-                        label,
-                        style: AppTextStyles.label.copyWith(
-                          color: on ? AppColors.paper : AppColors.ink2,
-                          fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-                        ),
+    // 그림자가 잘리지 않게 위아래로 여유를 두고, 그만큼 위로 당겨 칩 자리는 그대로 둔다
+    return Transform.translate(
+      offset: const Offset(0, -6),
+      child: SizedBox(
+        height: 40 + 6 + 14,
+        child: ListView.separated(
+          // 칩이 몇 개 안 돼서 모두 만들어 두고, 고른 칩으로 밀 수 있게 한다
+          scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+          clipBehavior: Clip.none,
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const Width(8),
+          itemBuilder: (_, i) {
+            final (label, value) = items[i];
+            final on = value == selected;
+            return Semantics(
+              key: on ? _selectedKey : null,
+              selected: on,
+              button: true,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                decoration: BoxDecoration(
+                  color: on ? AppColors.primary : AppColors.paper,
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: _ShopFilter._shadow,
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelect(value),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 14, 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ChipIcon(category: value == null ? null : widget.categoryOf(value), on: on),
+                          const Width(6),
+                          Text(
+                            label,
+                            style: AppTextStyles.label.copyWith(
+                              color: on ? AppColors.paper : AppColors.ink2,
+                              fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
+    );
+  }
+}
+
+/// 필터 칩 앞 동그란 아이콘. 매장 칩은 종류 색에 흰 아이콘, "전체"는 회색 바탕에 모아 보기 아이콘
+class _ChipIcon extends StatelessWidget {
+  const _ChipIcon({required this.category, required this.on});
+
+  final GifticonCategory? category;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = category;
+    final Color bg;
+    final Color fg;
+    final IconData icon;
+    if (c == null) {
+      icon = Icons.apps_rounded;
+      bg = on ? AppColors.paper.withValues(alpha: 0.16) : AppColors.canvas;
+      fg = on ? AppColors.paper : AppColors.ink2;
+    } else {
+      icon = ShopLogo.iconOf(c);
+      bg = ShopLogo.colorOf(c);
+      fg = AppColors.paper;
+    }
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(icon, size: 16, color: fg),
     );
   }
 }

@@ -43,8 +43,8 @@ class NearbySheet extends StatelessWidget {
   final DraggableScrollableController controller;
   final NearbySheetSizes sizes;
 
-  /// 하단 메뉴가 차지하는 높이(화면 아래에서 메뉴 윗변까지). 목록은 이 위에서 끝나고,
-  /// 그 아래는 빈 시트 바탕이라 메뉴 뒤로 목록이 비쳐 지나가지 않는다
+  /// 목록 맨 아래 여백. 마지막 줄이 떠 있는 하단 메뉴에 가리지 않게.
+  /// 메뉴 둘레를 빈 띠로 비워 두면 메뉴 좌우에 흰 여백이 드러나 보여서, 목록은 메뉴 뒤로 그대로 지나간다
   final double bottomInset;
 
   static const _radius = BorderRadius.vertical(top: Radius.circular(22));
@@ -71,9 +71,7 @@ class NearbySheet extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Obx(() {
             final places = vm.sorted;
-            // 펼쳐서 하단 메뉴가 숨으면 그 자리까지 목록을 쓴다
-            final navSpace = vm.sheetExpanded ? MediaQuery.paddingOf(context).bottom : bottomInset;
-            final list = CustomScrollView(
+            return CustomScrollView(
               controller: scroll,
               slivers: [
                 // 손잡이만 목록을 올려도 위에 붙어 있고, 내용이 밑으로 지나가면 살짝 그림자가 진다
@@ -99,17 +97,8 @@ class NearbySheet extends StatelessWidget {
                       child: Text('장소 검색: 카카오맵', style: AppTextStyles.tiny.copyWith(color: AppColors.placeholder)),
                     ),
                   ),
-                const SliverToBoxAdapter(child: Height(16)),
-              ],
-            );
-            return Column(
-              children: [
-                Expanded(child: list),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  height: navSpace,
-                ),
+                // 목록은 화면 맨 아래까지 이어지고, 마지막 줄만 떠 있는 하단 메뉴 위로 올라오게 비운다
+                SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
               ],
             );
           }),
