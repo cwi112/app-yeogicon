@@ -174,10 +174,8 @@ class _NearbyMapState extends State<_NearbyMap> {
   /// 지금 시트 높이(px). 끄는 동안 매 순간 바뀐다 → 지도·버튼 위치
   final _sheetPx = ValueNotifier<double?>(null);
 
-  /// 시트가 마지막으로 멈춘 높이(px). 지도 안쪽 여백은 이 값으로만 바꾼다 (끄는 동안 바꾸면 지도가 버벅인다)
-  double? _settledPx;
-  Timer? _settleTimer;
   Worker? _selectedWorker;
+  Timer? _meTimer;
 
   @override
   void initState() {
@@ -202,63 +200,44 @@ class _NearbyMapState extends State<_NearbyMap> {
     _sheetPx.value = px;
     // 중간과 펼침의 가운데를 넘으면 하단 메뉴를 숨긴다
     vm.onSheetExpanded(px > (sizes.middle + sizes.expanded) / 2);
-    // 잠깐(0.15초) 더 안 움직이면 멈춘 것으로 보고 지도 안쪽 여백을 맞춘다
-    _settleTimer?.cancel();
-    _settleTimer = Timer(const Duration(milliseconds: 150), () => _settle(sizes));
+    // 시트가 멈추면(0.2초 더 안 움직이면) 내 위치가 보일 때 그쪽으로 부드럽게 맞춘다
+    _meTimer?.cancel();
+    _meTimer = Timer(const Duration(milliseconds: 200), () => _centerOnMe(sizes));
   }
 
-  /// 시트가 멈추면: 끄는 동안 밀어 둔 만큼 지도 카메라를 실제로 옮기고, 밀어 둔 것은 0으로 되돌린다.
-  ///
-  /// 네이버 지도는 안쪽 여백을 바꿔도 화면 속 지도를 그대로 두고 가운데 좌표만 바꾼다.
-  /// 그래서 여백만 바꾸면 끄는 동안 밀린 지도가 놓는 순간 제자리로 튀어 돌아간다.
-  ///
-  /// 카메라를 옮기는 동안 시트가 또 멈추면(놓는 순간 살짝 출렁일 때) 두 번이 엇갈려 지도가 어긋난다.
-  /// 그래서 한 번에 하나씩만 하고, 끝난 뒤 시트가 그새 다른 높이에 있으면 한 번 더 맞춘다.
-  Future<void> _settle(NearbySheetSizes sizes) async {
-    if (_settling) return;
-    _settling = true;
-    try {
-      await _settleOnce(sizes);
-    } finally {
-      _settling = false;
-    }
-    if (mounted && _sheet.isAttached && (_mapEdge(sizes, _sheet.pixels) - (_settledPx ?? 0)).abs() > 1) {
-      _settleTimer?.cancel();
-      _settleTimer = Timer(const Duration(milliseconds: 150), () => _settle(sizes));
-    }
-  }
-
-  bool _settling = false;
-
-  Future<void> _settleOnce(NearbySheetSizes sizes) async {
+  /// 내 위치 점이 지금 보이는 지도 안에 있으면, 시트 높이와 상관없이 점을 보이는 지도 가운데로 부드럽게 옮긴다.
+  /// 끄는 동안 민 지도 그림은 그대로 두고 카메라만 애니메이션으로 옮겨서 뚝 끊기지 않는다.
+  /// 매장을 골라 둔 때(매장에 맞춰 둔 화면)와 점이 화면 밖일 때(사용자가 다른 곳을 보는 중)는 건드리지 않는다
+  Future<void> _centerOnMe(NearbySheetSizes sizes) async {
     final map = _map;
-    final old = _settledPx;
-    if (!mounted || old == null || !_sheet.isAttached) return;
-    final settled = _mapEdge(sizes, _sheet.pixels);
-    if ((settled - old).abs() <= 1) return;
-    final shift = -(settled - old) / 2;
-    if (map != null) {
-      // 지금 여백의 가운데(지도 자체 좌표)에 와야 할 곳 = 지금 그 자리에서 밀린 만큼 떨어진 곳
-      final insets = MediaQuery.paddingOf(context);
-      final overscan = _overscanOf(sizes);
-      final centerY = overscan + (insets.top + sizes.screen - old) / 2;
-      final width = MediaQuery.sizeOf(context).width;
-      final target = await map.screenLocationToLatLng(NPoint(width / 2, centerY - shift));
-      await map.updateCamera(NCameraUpdate.scrollAndZoomTo(target: target));
-    }
-    if (mounted) setState(() => _settledPx = settled);
+    final me = vm.me.value;
+    if (!mounted || map == null || me == null || vm.selected.value != null || !_sheet.isAttached) return;
+    final px = _sheet.pixels;
+    final insets = MediaQuery.paddingOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    // 지도 자체 좌표 → 화면 좌표: 지도는 overscan만큼 위로 크게 깔려 있고, 시트를 따라 _mapShift만큼 밀려 있다
+    final p = await map.latLngToScreenLocation(me);
+    final y = p.y - _overscanOf(sizes) + _mapShift(sizes, px);
+    final top = insets.top;
+    final bottom = sizes.screen - px;
+    if (!mounted || p.x < 0 || p.x > width || y < top || y > bottom) return;
+    // 이미 가운데 근처면 그대로
+    if ((y - (top + bottom) / 2).abs() < 12 && (p.x - width / 2).abs() < 12) return;
+    await map.updateCamera(
+      NCameraUpdate.scrollAndZoomTo(target: me)..setAnimation(duration: const Duration(milliseconds: 350)),
+    );
   }
 
   static double _overscanOf(NearbySheetSizes s) => (s.middle - s.collapsed) / 2 + 8;
 
-  /// 카메라·안쪽 여백을 맞추는 시트 높이: 접힘~중간까지만.
-  /// 중간보다 위는 지도를 밀어 두기만 하고 카메라는 그대로 둔다 → 다시 내리면 보던 자리로 정확히 돌아온다
-  static double _mapEdge(NearbySheetSizes s, double px) => px.clamp(s.collapsed, s.middle);
-
-  /// 끄는 동안 지도를 미는 양: 시트가 움직인 만큼의 절반(펼침까지) → 보던 곳이 남은 지도 가운데에 머문다.
-  /// 위로 밀 때 드러나는 지도 아래쪽은 시트가 덮고 있어 크게 깔아 둘 필요가 없다
-  static double _mapShift(NearbySheetSizes s, double px, double settled) =>
-      -(px.clamp(s.collapsed, s.expanded) - settled) / 2;
+  /// 지도를 미는 양: 중간 높이 기준으로 시트가 움직인 만큼의 절반 → 보던 곳이 남은 지도 가운데에 머문다.
+  ///
+  /// 카메라는 옮기지 않고 지도 그림만 민다. 시트가 멈출 때마다 카메라를 다시 맞추면
+  /// 아이폰에서 지도가 뚝뚝 끊기며 초점을 다시 잡는다. 안쪽 여백은 중간 높이로 고정이라
+  /// "여백 가운데 + 민 양 = 지금 보이는 지도 가운데"가 어느 높이에서나 맞는다
+  /// (매장 고르기·내 위치로 옮기기도 그대로 보이는 지도 가운데에 온다).
+  /// 위로 밀 때 드러나는 지도 아래쪽은 시트가 덮고, 아래로 밀 때 위쪽은 overscan이 채운다.
+  static double _mapShift(NearbySheetSizes s, double px) => -(px.clamp(s.collapsed, s.expanded) - s.middle) / 2;
 
   void _showMap() {
     final sizes = _sizes;
@@ -283,7 +262,7 @@ class _NearbyMapState extends State<_NearbyMap> {
   void dispose() {
     _areaTimer?.cancel();
     _areaFade?.cancel();
-    _settleTimer?.cancel();
+    _meTimer?.cancel();
     _placesWorker?.dispose();
     _researchWorker?.dispose();
     _selectedWorker?.dispose();
@@ -300,7 +279,6 @@ class _NearbyMapState extends State<_NearbyMap> {
     return LayoutBuilder(
       builder: (context, box) {
         final sizes = _sizes = _sizesOf(box.maxHeight, insets);
-        final settled = _settledPx ??= sizes.middle;
         // 지도는 위아래로 이만큼 화면 밖까지 크게 둔다. 시트를 따라 지도를 밀어도 빈 곳이 드러나지 않게
         final overscan = _overscanOf(sizes);
         return Stack(
@@ -313,17 +291,14 @@ class _NearbyMapState extends State<_NearbyMap> {
                 right: 0,
                 top: -overscan,
                 bottom: -overscan,
-                child: Transform.translate(
-                  offset: Offset(0, px == null ? 0 : _mapShift(sizes, px, settled)),
-                  child: map,
-                ),
+                child: Transform.translate(offset: Offset(0, px == null ? 0 : _mapShift(sizes, px)), child: map),
               ),
               child: NaverMap(
                 options: NaverMapViewOptions(
                   initialCameraPosition: const NCameraPosition(target: NearbyViewModel.fallbackCenter, zoom: 15),
                   locale: const Locale('ko'),
-                  // 보이는 영역 = 상태 표시줄 아래 ~ 시트 위. 네이버 로고·축척도 시트 바로 위에 온다
-                  contentPadding: EdgeInsets.only(top: overscan + insets.top, bottom: overscan + settled),
+                  // 보이는 영역 = 상태 표시줄 아래 ~ 중간 높이 시트 위 (고정). 다른 높이는 지도를 밀어서 맞춘다
+                  contentPadding: EdgeInsets.only(top: overscan + insets.top, bottom: overscan + sizes.middle),
                   logoAlign: NLogoAlign.leftBottom,
                   tiltGesturesEnable: false,
                 ),
@@ -333,28 +308,35 @@ class _NearbyMapState extends State<_NearbyMap> {
                 onMapTapped: (_, _) => vm.select(null),
               ),
             ),
+            // 시트 위에 붙어 다니는 내 위치 버튼·카드. 시트보다 아래 층이라 숨을 때 시트 뒤로 내려간다
+            ValueListenableBuilder<double?>(
+              valueListenable: _sheetPx,
+              builder: (_, px, child) {
+                final top = px ?? sizes.middle;
+                // 중간보다 조금 더 올리면 시트 뒤로 쏙 내려가 숨고, 다시 내리면 올라온다
+                final hidden = top > sizes.middle + 40;
+                return Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: top + 12,
+                  child: IgnorePointer(
+                    ignoring: hidden,
+                    child: AnimatedSlide(
+                      offset: hidden ? const Offset(0, 1.6) : Offset.zero,
+                      duration: const Duration(milliseconds: 220),
+                      curve: hidden ? Curves.easeInCubic : Curves.easeOutCubic,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: _floating(),
+            ),
             NearbySheet(
               vm: vm,
               controller: _sheet,
               sizes: sizes,
               bottomInset: insets.bottom + AppBottomNav.contentInset,
-            ),
-            ValueListenableBuilder<double?>(
-              valueListenable: _sheetPx,
-              builder: (_, px, child) {
-                final top = px ?? sizes.middle;
-                return Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: top + 12,
-                  // 펼침 쪽으로 올라가면 내 위치 버튼·카드는 흐려지며 사라진다
-                  child: IgnorePointer(
-                    ignoring: top > sizes.middle + 40,
-                    child: Opacity(opacity: (1 - (top - sizes.middle) / 80).clamp(0.0, 1.0), child: child),
-                  ),
-                );
-              },
-              child: _floating(),
             ),
             Positioned(
               left: 0,
