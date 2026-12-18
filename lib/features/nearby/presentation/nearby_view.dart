@@ -10,6 +10,7 @@ import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/features/nearby/presentation/my_location_marker.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_place_card.dart';
+import 'package:yeogicon/features/nearby/presentation/nearby_sheet.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/place_pin.dart';
 import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
@@ -166,125 +167,339 @@ class _NearbyMapState extends State<_NearbyMap> {
     if (markers.isNotEmpty) await map.addOverlayAll(markers);
   }
 
+  /// 아래 목록 시트
+  final _sheet = DraggableScrollableController();
+  NearbySheetSizes? _sizes;
+
+  /// 지금 시트 높이(px). 끄는 동안 매 순간 바뀐다 → 지도·버튼 위치
+  final _sheetPx = ValueNotifier<double?>(null);
+
+  /// 시트가 마지막으로 멈춘 높이(px). 지도 안쪽 여백은 이 값으로만 바꾼다 (끄는 동안 바꾸면 지도가 버벅인다)
+  double? _settledPx;
+  Timer? _settleTimer;
+  Worker? _selectedWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheet.addListener(_onSheetMoved);
+    // 매장을 고르면 시트를 접어 떠 있는 카드가 보이게 한다 (3차에서 카드를 시트 안으로 옮긴다)
+    _selectedWorker = ever(vm.selected, (place) {
+      final sizes = _sizes;
+      if (place == null || sizes == null || !_sheet.isAttached) return;
+      _sheet.animateTo(
+        sizes.fraction(sizes.collapsed),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  void _onSheetMoved() {
+    final sizes = _sizes;
+    if (sizes == null || !_sheet.isAttached) return;
+    final px = _sheet.pixels;
+    _sheetPx.value = px;
+    // 중간과 펼침의 가운데를 넘으면 하단 메뉴를 숨긴다
+    vm.onSheetExpanded(px > (sizes.middle + sizes.expanded) / 2);
+    // 잠깐(0.15초) 더 안 움직이면 멈춘 것으로 보고 지도 안쪽 여백을 맞춘다
+    _settleTimer?.cancel();
+    _settleTimer = Timer(const Duration(milliseconds: 150), () => _settle(sizes));
+  }
+
+  /// 시트가 멈추면: 끄는 동안 밀어 둔 만큼 지도 카메라를 실제로 옮기고, 밀어 둔 것은 0으로 되돌린다.
+  ///
+  /// 네이버 지도는 안쪽 여백을 바꿔도 화면 속 지도를 그대로 두고 가운데 좌표만 바꾼다.
+  /// 그래서 여백만 바꾸면 끄는 동안 밀린 지도가 놓는 순간 제자리로 튀어 돌아간다.
+  ///
+  /// 카메라를 옮기는 동안 시트가 또 멈추면(놓는 순간 살짝 출렁일 때) 두 번이 엇갈려 지도가 어긋난다.
+  /// 그래서 한 번에 하나씩만 하고, 끝난 뒤 시트가 그새 다른 높이에 있으면 한 번 더 맞춘다.
+  Future<void> _settle(NearbySheetSizes sizes) async {
+    if (_settling) return;
+    _settling = true;
+    try {
+      await _settleOnce(sizes);
+    } finally {
+      _settling = false;
+    }
+    if (mounted && _sheet.isAttached && (_mapEdge(sizes, _sheet.pixels) - (_settledPx ?? 0)).abs() > 1) {
+      _settleTimer?.cancel();
+      _settleTimer = Timer(const Duration(milliseconds: 150), () => _settle(sizes));
+    }
+  }
+
+  bool _settling = false;
+
+  Future<void> _settleOnce(NearbySheetSizes sizes) async {
+    final map = _map;
+    final old = _settledPx;
+    if (!mounted || old == null || !_sheet.isAttached) return;
+    final settled = _mapEdge(sizes, _sheet.pixels);
+    if ((settled - old).abs() <= 1) return;
+    final shift = -(settled - old) / 2;
+    if (map != null) {
+      // 지금 여백의 가운데(지도 자체 좌표)에 와야 할 곳 = 지금 그 자리에서 밀린 만큼 떨어진 곳
+      final insets = MediaQuery.paddingOf(context);
+      final overscan = _overscanOf(sizes);
+      final centerY = overscan + (insets.top + sizes.screen - old) / 2;
+      final width = MediaQuery.sizeOf(context).width;
+      final target = await map.screenLocationToLatLng(NPoint(width / 2, centerY - shift));
+      await map.updateCamera(NCameraUpdate.scrollAndZoomTo(target: target));
+    }
+    if (mounted) setState(() => _settledPx = settled);
+  }
+
+  static double _overscanOf(NearbySheetSizes s) => (s.middle - s.collapsed) / 2 + 8;
+
+  /// 카메라·안쪽 여백을 맞추는 시트 높이: 접힘~중간까지만.
+  /// 중간보다 위는 지도를 밀어 두기만 하고 카메라는 그대로 둔다 → 다시 내리면 보던 자리로 정확히 돌아온다
+  static double _mapEdge(NearbySheetSizes s, double px) => px.clamp(s.collapsed, s.middle);
+
+  /// 끄는 동안 지도를 미는 양: 시트가 움직인 만큼의 절반(펼침까지) → 보던 곳이 남은 지도 가운데에 머문다.
+  /// 위로 밀 때 드러나는 지도 아래쪽은 시트가 덮고 있어 크게 깔아 둘 필요가 없다
+  static double _mapShift(NearbySheetSizes s, double px, double settled) =>
+      -(px.clamp(s.collapsed, s.expanded) - settled) / 2;
+
+  void _showMap() {
+    final sizes = _sizes;
+    if (sizes == null || !_sheet.isAttached) return;
+    _sheet.animateTo(
+      sizes.fraction(sizes.middle),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  NearbySheetSizes _sizesOf(double screen, EdgeInsets insets) {
+    // 하단 메뉴 윗변 (아래에서 잰 높이)
+    final navTop = insets.bottom + AppBottomNav.contentInset - 12;
+    final collapsed = navTop + 92;
+    final expanded = screen - (insets.top + 60);
+    final middle = (screen * 0.45).clamp(collapsed + 120, expanded - 80).toDouble();
+    return NearbySheetSizes(screen: screen, collapsed: collapsed, middle: middle, expanded: expanded);
+  }
+
   @override
   void dispose() {
     _areaTimer?.cancel();
     _areaFade?.cancel();
+    _settleTimer?.cancel();
     _placesWorker?.dispose();
     _researchWorker?.dispose();
+    _selectedWorker?.dispose();
+    _sheet.removeListener(_onSheetMoved);
+    _sheet.dispose();
+    _sheetPx.dispose();
+    vm.onSheetExpanded(false);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
-    final bottom = insets.bottom + AppBottomNav.contentInset;
-    return Stack(
-      children: [
-        NaverMap(
-          options: NaverMapViewOptions(
-            initialCameraPosition: const NCameraPosition(target: NearbyViewModel.fallbackCenter, zoom: 15),
-            locale: const Locale('ko'),
-            // 네이버 로고·축척이 하단 메뉴에 가리지 않게
-            contentPadding: EdgeInsets.only(top: insets.top, bottom: bottom - 12),
-            logoAlign: NLogoAlign.leftBottom,
-            tiltGesturesEnable: false,
-          ),
-          onMapReady: _onMapReady,
-          onCameraIdle: _onCameraIdle,
-          onCameraChange: _onCameraChange,
-          onMapTapped: (_, _) => vm.select(null),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: bottom,
-          // 카드가 생기고 사라질 때 높이가 부드럽게 바뀌어, 위에 있는 내 위치 버튼도 같이 미끄러진다
-          child: AnimatedSize(
-            duration: _cardDuration,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.bottomCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _GlassCircleButton(icon: Icons.my_location_rounded, tooltip: '내 위치로', onPressed: vm.fixAccess),
-                Obx(() {
-                  final place = vm.selected.value;
-                  return AnimatedSwitcher(
-                    duration: _cardDuration,
-                    reverseDuration: const Duration(milliseconds: 160),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    // 아래에서 살짝 올라오며 나타난다
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(animation),
-                        child: child,
-                      ),
-                    ),
-                    layoutBuilder: (current, previous) =>
-                        Stack(alignment: Alignment.bottomCenter, children: [...previous, ?current]),
-                    child: place == null
-                        ? const SizedBox(key: ValueKey('none'), width: double.infinity)
-                        : Padding(
-                            key: ValueKey(place.id),
-                            padding: const EdgeInsets.only(top: 12),
-                            child: NearbyPlaceCard(
-                              place: place,
-                              category: vm.categoryOf(place.shop),
-                              gifticons: vm.usableAt(place),
-                              distance: vm.distanceText(place),
-                              onOpen: vm.openGifticon,
-                              onClose: () => vm.select(null),
-                            ),
-                          ),
-                  );
-                }),
-              ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final sizes = _sizes = _sizesOf(box.maxHeight, insets);
+        final settled = _settledPx ??= sizes.middle;
+        // 지도는 위아래로 이만큼 화면 밖까지 크게 둔다. 시트를 따라 지도를 밀어도 빈 곳이 드러나지 않게
+        final overscan = _overscanOf(sizes);
+        return Stack(
+          children: [
+            ValueListenableBuilder<double?>(
+              valueListenable: _sheetPx,
+              // 시트가 움직인 만큼의 절반을 지도도 같이 민다 → 보던 곳이 보이는 영역 가운데에 머문다
+              builder: (_, px, map) => Positioned(
+                left: 0,
+                right: 0,
+                top: -overscan,
+                bottom: -overscan,
+                child: Transform.translate(
+                  offset: Offset(0, px == null ? 0 : _mapShift(sizes, px, settled)),
+                  child: map,
+                ),
+              ),
+              child: NaverMap(
+                options: NaverMapViewOptions(
+                  initialCameraPosition: const NCameraPosition(target: NearbyViewModel.fallbackCenter, zoom: 15),
+                  locale: const Locale('ko'),
+                  // 보이는 영역 = 상태 표시줄 아래 ~ 시트 위. 네이버 로고·축척도 시트 바로 위에 온다
+                  contentPadding: EdgeInsets.only(top: overscan + insets.top, bottom: overscan + settled),
+                  logoAlign: NLogoAlign.leftBottom,
+                  tiltGesturesEnable: false,
+                ),
+                onMapReady: _onMapReady,
+                onCameraIdle: _onCameraIdle,
+                onCameraChange: _onCameraChange,
+                onMapTapped: (_, _) => vm.select(null),
+              ),
             ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: insets.top + 10,
-          child: Column(
-            children: [
-              Obx(() => _ShopFilter(shops: vm.shops, selected: vm.filter.value, onSelect: vm.setFilter)),
-              const Height(10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Obx(() {
-                  final access = vm.access.value;
-                  if (access.blocked) return _AccessBanner(access, onFix: vm.fixAccess);
-                  final Widget top;
-                  if (vm.canResearch.value && !vm.searching.value) {
-                    top = _ResearchButton(onPressed: vm.onResearchPressed);
-                  } else {
-                    final status = _statusTextOf(vm);
-                    top = status == null ? const SizedBox.shrink() : _StatusChip(status);
-                  }
-                  return AnimatedSwitcher(
+            NearbySheet(
+              vm: vm,
+              controller: _sheet,
+              sizes: sizes,
+              bottomInset: insets.bottom + AppBottomNav.contentInset,
+            ),
+            ValueListenableBuilder<double?>(
+              valueListenable: _sheetPx,
+              builder: (_, px, child) {
+                final top = px ?? sizes.middle;
+                return Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: top + 12,
+                  // 펼침 쪽으로 올라가면 내 위치 버튼·카드는 흐려지며 사라진다
+                  child: IgnorePointer(
+                    ignoring: top > sizes.middle + 40,
+                    child: Opacity(opacity: (1 - (top - sizes.middle) / 80).clamp(0.0, 1.0), child: child),
+                  ),
+                );
+              },
+              child: _floating(),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: insets.bottom + 20,
+              child: Obx(() {
+                final show = vm.sheetExpanded;
+                return IgnorePointer(
+                  ignoring: !show,
+                  child: AnimatedOpacity(
+                    opacity: show ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(animation), child: child),
+                    child: Center(child: _MapButton(onPressed: _showMap)),
+                  ),
+                );
+              }),
+            ),
+            _top(insets),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 시트 위에 붙어 다니는 것: 내 위치 버튼 + 고른 매장 카드
+  Widget _floating() => AnimatedSize(
+    duration: _cardDuration,
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.bottomCenter,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _GlassCircleButton(icon: Icons.my_location_rounded, tooltip: '내 위치로', onPressed: vm.fixAccess),
+        Obx(() {
+          final place = vm.selected.value;
+          return AnimatedSwitcher(
+            duration: _cardDuration,
+            reverseDuration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            // 아래에서 살짝 올라오며 나타난다
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(animation),
+                child: child,
+              ),
+            ),
+            layoutBuilder: (current, previous) =>
+                Stack(alignment: Alignment.bottomCenter, children: [...previous, ?current]),
+            child: place == null
+                ? const SizedBox(key: ValueKey('none'), width: double.infinity)
+                : Padding(
+                    key: ValueKey(place.id),
+                    padding: const EdgeInsets.only(top: 12),
+                    child: NearbyPlaceCard(
+                      place: place,
+                      category: vm.categoryOf(place.shop),
+                      gifticons: vm.usableAt(place),
+                      distance: vm.distanceText(place),
+                      onOpen: vm.openGifticon,
+                      onClose: () => vm.select(null),
                     ),
-                    child: KeyedSubtree(
-                      key: ValueKey(top.runtimeType),
-                      child: Center(child: top),
-                    ),
-                  );
-                }),
+                  ),
+          );
+        }),
+      ],
+    ),
+  );
+
+  /// 위쪽: 브랜드 필터 + 검색 버튼·안내
+  Widget _top(EdgeInsets insets) => Positioned(
+    left: 0,
+    right: 0,
+    top: insets.top + 10,
+    child: Column(
+      children: [
+        Obx(() => _ShopFilter(shops: vm.shops, selected: vm.filter.value, onSelect: vm.setFilter)),
+        const Height(10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Obx(() {
+            final access = vm.access.value;
+            if (access.blocked) return _AccessBanner(access, onFix: vm.fixAccess);
+            final Widget top;
+            if (vm.canResearch.value && !vm.searching.value) {
+              top = _ResearchButton(onPressed: vm.onResearchPressed);
+            } else {
+              final status = _statusTextOf(vm);
+              top = status == null ? const SizedBox.shrink() : _StatusChip(status);
+            }
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(animation), child: child),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(top.runtimeType),
+                child: Center(child: top),
+              ),
+            );
+          }),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 목록을 펼쳤을 때 아래에 뜨는 "지도 보기" 버튼. 누르면 시트가 중간으로 내려간다
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      borderRadius: BorderRadius.all(Radius.circular(999)),
+      boxShadow: AppShadows.floating,
+    ),
+    child: Material(
+      color: AppColors.primary,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.map_outlined, size: 18, color: AppColors.paper),
+              const Width(6),
+              Text(
+                '지도 보기',
+                style: AppTextStyles.label.copyWith(color: AppColors.paper, fontWeight: FontWeight.w700),
               ),
             ],
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }
 
 const _cardDuration = Duration(milliseconds: 260);

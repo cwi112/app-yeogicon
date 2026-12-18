@@ -55,7 +55,19 @@ class ShellView extends BaseView<ShellViewModel> {
         left: 0,
         right: 0,
         bottom: 0,
-        child: Obx(() => AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select)),
+        child: Obx(() {
+          final hidden = controller.navHidden;
+          // 없애지 않고 아래로 밀어 숨긴다. 아이폰 유리 바는 없앴다 다시 만들면 고른 탭이 깜빡인다
+          return IgnorePointer(
+            ignoring: hidden,
+            child: AnimatedSlide(
+              offset: hidden ? const Offset(0, 1.5) : Offset.zero,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              child: AppBottomNav(items: _items, currentIndex: controller.index.value, onTap: controller.select),
+            ),
+          );
+        }),
       ),
     ],
   );

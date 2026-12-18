@@ -13,7 +13,7 @@ class ShellBinding extends BaseBinding {
   void dependencies() {
     lazy(() => ShellViewModel());
     lazy(() => GifticonListViewModel(Get.find<GifticonRepository>()));
-    lazy(() => NearbyViewModel(Get.find<ShellViewModel>().index, Get.find<GifticonRepository>(), KakaoPlaceApi()));
+    lazy(() => NearbyViewModel(Get.find<ShellViewModel>(), Get.find<GifticonRepository>(), KakaoPlaceApi()));
     lazy(() => SettingsViewModel(Get.find<GifticonRepository>()));
   }
 }
