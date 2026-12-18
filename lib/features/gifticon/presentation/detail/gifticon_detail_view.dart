@@ -150,7 +150,7 @@ class _TicketTop extends StatelessWidget {
         children: [
           Row(
             children: [
-              ShopLogo(category: gifticon.category, size: 32),
+              ShopLogo(category: gifticon.category, shop: gifticon.shop, size: 32),
               const Width(10),
               Expanded(
                 child: Text(

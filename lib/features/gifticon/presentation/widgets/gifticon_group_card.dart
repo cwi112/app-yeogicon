@@ -36,7 +36,10 @@ class GifticonGroupCard extends StatelessWidget {
             ),
           ),
         DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppDimens.radiusTicket), boxShadow: AppShadows.card),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+            boxShadow: AppShadows.card,
+          ),
           child: Material(
             color: AppColors.paper,
             borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
@@ -84,7 +87,7 @@ class _Row extends StatelessWidget {
             children: [
               Opacity(
                 opacity: inactive ? 0.45 : 1,
-                child: ShopLogo(category: gifticon.category),
+                child: ShopLogo(category: gifticon.category, shop: gifticon.shop),
               ),
               const Width(13),
               Expanded(
