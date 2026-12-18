@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.7 · 목록을 끌 때 지도 움직임 다듬기\n\n[바뀐 점]\n• 목록을 올리고 내릴 때 지도가 뚝뚝 끊기며 초점을 다시 잡던 문제를 고침. 이제 지도는 목록을 따라 부드럽게 밀리기만 함\n• 목록을 멈췄을 때 내 위치가 화면에 보이면 내 위치를 보이는 지도 가운데로 부드럽게 맞춤 (내 위치가 화면 밖이거나 매장을 골라 둔 때는 그대로)\n• 목록을 중간보다 더 올리면 내 위치 버튼이 흐려지는 대신 목록 뒤로 내려가 숨음\n\n[이렇게 써 봐 주세요]\n1. 목록을 천천히 끌어 올리고 내릴 때, 중간에 멈췄다 다시 끌 때 지도가 끊기지 않는지\n2. 지도를 조금 옮겨 내 위치를 가운데에서 벗어나게 한 뒤 목록을 접거나 올리면 내 위치가 가운데로 부드럽게 오는지\n3. 목록을 끝까지 올릴 때 내 위치 버튼이 목록 뒤로 내려가고, 내리면 다시 올라오는지"
+    "text": "1.4.8 · 주변 매장 목록 다듬기\n\n[바뀐 점]\n• 목록이 하단 메뉴 윗선에서 끝나 메뉴 뒤로 매장이 비쳐 보이지 않음. 끝까지 펼쳐 메뉴가 숨으면 그 자리까지 목록을 씀\n• 목록 줄 간격을 넓히고 로고를 조금 키움\n• 목록을 올려도 손잡이는 위에 붙어 있고, 목록이 밑으로 지나가면 옅은 경계가 생김\n• 손잡이를 가늘고 연하게 바꿈\n\n[이렇게 써 봐 주세요]\n1. 중간 · 접힘 높이에서 하단 메뉴 주변에 목록이 비쳐 보이지 않는지, 접혔을 때 제목과 요약 줄이 다 보이는지\n2. 끝까지 펼친 뒤 목록을 올리면 손잡이만 남고 제목은 함께 올라가는지\n3. 목록 간격이 읽기 편한지"
   },
   {
     "language": "en-US",
-    "text": "1.4.7 · Smoother map with the store list\n\n[CHANGES]\n• The map now follows the list smoothly without jumping\n• Your location is centered when the list stops, if it is on screen\n• The my-location button slides behind the list when the list is raised"
+    "text": "1.4.8 · Nearby store list polish\n\n[CHANGES]\n• The list no longer shows behind the bottom menu\n• More room between list rows\n• The sheet handle stays on top and is more subtle"
   }
 ]
