@@ -18,7 +18,7 @@ class GifticonMiniCard extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.canvas, borderRadius: BorderRadius.circular(18)),
       child: Row(
         children: [
-          ShopLogo(category: gifticon.category, size: 40),
+          ShopLogo(category: gifticon.category, shop: gifticon.shop, size: 40),
           const Width(12),
           Expanded(
             child: Column(

@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.4.9 · 하단 메뉴와 매장 필터 다듬기\n\n[바뀐 점]\n• iOS 26 이상 아이폰: 떠 있는 유리 메뉴는 그대로, 목록이 메뉴 뒤로 끝까지 이어지고 좌우 빈 띠가 없어짐\n• iOS 26 미만 아이폰과 안드로이드: 화면 아래에 붙은 일반 하단 메뉴로 바뀜. 목록을 끝까지 펼쳐도 메뉴가 숨지 않음\n• 주변 매장 위쪽 필터에 매장 종류 아이콘이 붙고 그림자가 또렷해짐\n\n[이렇게 써 봐 주세요]\n1. iOS 26 이상: 유리 메뉴 좌우에 흰 띠 없이 지도와 목록이 보이는지, 끝까지 펼치면 메뉴가 숨는지\n2. 필터 칩마다 아이콘이 맞게 나오는지\n3. 내 기프티콘 · 설정 목록 맨 아래가 메뉴에 가리지 않는지"
+    "text": "1.4.10 · 매장 화면과 브랜드별 아이콘\n\n[바뀐 점]\n• 지도 핀이나 목록에서 매장을 누르면 떠 있는 카드 대신 시트가 그 매장 화면으로 바뀜. 고른 핀은 크게, 나머지는 흐리게\n• 목록 · 지도 빈 곳을 누르면 고르기 전 높이와 스크롤 위치로 돌아감\n• 매장 화면에서 다른 핀을 누르면 높이는 그대로, 내용만 바뀜\n• 브랜드에 맞는 아이콘: 치킨 · 버거 · 피자 · 빵 · 아이스크림 · 커피 · 편의점 · 화장품 · 영화 등\n\n[이렇게 써 봐 주세요]\n1. 핀과 목록에서 매장을 눌러 매장 화면이 자연스럽게 열리는지, 고른 핀이 지도 가운데에 오는지\n2. 목록을 끝까지 펼쳐 내린 뒤 매장을 골랐다가 목록으로 돌아오면 보던 자리인지\n3. 가진 기프티콘 브랜드 아이콘이 맞게 나오는지"
   },
   {
     "language": "en-US",
-    "text": "1.4.9 · Bottom menu and store filter polish\n\n[CHANGES]\n• Standard bottom menu on Android and on iPhones before iOS 26\n• Store filters now show a category icon"
+    "text": "1.4.10 · Store view and brand icons\n\n[CHANGES]\n• Tapping a store opens it inside the sheet\n• Icons now match each brand's menu"
   }
 ]

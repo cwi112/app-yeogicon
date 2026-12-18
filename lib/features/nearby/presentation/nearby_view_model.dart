@@ -224,7 +224,7 @@ class NearbyViewModel extends BaseViewModel {
     _search(center);
   }
 
-  /// 핀을 눌렀을 때: 카드를 띄우고, 그 매장이 카드 위쪽에 오도록 옮기며 확대한다
+  /// 핀이나 목록에서 매장을 눌렀을 때: 시트를 그 매장 화면으로 바꾸고, 매장을 보이는 지도 가운데로 옮기며 확대한다
   Future<void> focus(NearbyPlace place) async {
     select(place);
     final map = _map;
@@ -235,8 +235,7 @@ class NearbyViewModel extends BaseViewModel {
       map.setLocationTrackingMode(NLocationTrackingMode.noFollow);
     }
     final update = NCameraUpdate.scrollAndZoomTo(target: NLatLng(place.lat, place.lng), zoom: zoom)
-      // 아래쪽은 카드가 가리므로 화면 위쪽(40%)에 둔다
-      ..setPivot(const NPoint(0.5, 0.4))
+      // 지도 안쪽 여백이 중간 높이 시트 위까지라 기본(가운데)이 곧 보이는 지도 가운데
       ..setAnimation(duration: const Duration(milliseconds: 500));
     await map.updateCamera(update);
   }
@@ -281,6 +280,9 @@ class NearbyViewModel extends BaseViewModel {
   }
 
   void select(NearbyPlace? place) => selected.value = place;
+
+  /// 주변 매장 탭을 보고 있는지
+  bool get onTab => _tabIndex.value == tab;
 
   /// 아래 목록 시트를 펼쳤는지. 펼치면 하단 메뉴를 숨겨 목록이 화면 끝까지 보이게 한다
   void onSheetExpanded(bool expanded) => _shell.navHiddenOn.value = expanded ? tab : null;

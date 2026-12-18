@@ -3,6 +3,7 @@ import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/dday_pill.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/features/nearby/data/kakao_place_api.dart';
@@ -37,6 +38,7 @@ class NearbySheet extends StatelessWidget {
     required this.controller,
     required this.sizes,
     required this.bottomInset,
+    this.onScroll,
   });
 
   final NearbyViewModel vm;
@@ -46,6 +48,9 @@ class NearbySheet extends StatelessWidget {
   /// 목록 맨 아래 여백. 마지막 줄이 떠 있는 하단 메뉴에 가리지 않게.
   /// 메뉴 둘레를 빈 띠로 비워 두면 메뉴 좌우에 흰 여백이 드러나 보여서, 목록은 메뉴 뒤로 그대로 지나간다
   final double bottomInset;
+
+  /// 시트 안 스크롤 컨트롤러를 알려 준다 (매장을 골랐다 돌아올 때 보던 자리로 되돌리기)
+  final ValueChanged<ScrollController>? onScroll;
 
   static const _radius = BorderRadius.vertical(top: Radius.circular(22));
 
@@ -60,52 +65,73 @@ class NearbySheet extends StatelessWidget {
       snap: true,
       snapSizes: [s.fraction(s.middle)],
       snapAnimationDuration: const Duration(milliseconds: 260),
-      builder: (context, scroll) => DecoratedBox(
-        decoration: const BoxDecoration(
-          borderRadius: _radius,
-          boxShadow: [BoxShadow(color: Color(0x2417202E), blurRadius: 24, offset: Offset(0, -6))],
-        ),
-        child: Material(
-          color: AppColors.paper,
-          borderRadius: _radius,
-          clipBehavior: Clip.antiAlias,
-          child: Obx(() {
-            final places = vm.sorted;
-            return CustomScrollView(
-              controller: scroll,
-              slivers: [
-                // 손잡이만 목록을 올려도 위에 붙어 있고, 내용이 밑으로 지나가면 살짝 그림자가 진다
-                PinnedHeaderSliver(
-                  child: ListenableBuilder(
-                    listenable: scroll,
-                    builder: (_, _) =>
-                        _Handle(lifted: scroll.hasClients && scroll.positions.length == 1 && scroll.offset > 0),
-                  ),
-                ),
-                // 제목·요약은 목록과 함께 위로 밀려 올라간다
-                SliverToBoxAdapter(
-                  child: _Header(vm: vm, places: places),
-                ),
-                SliverList.builder(
-                  itemCount: places.length,
-                  itemBuilder: (_, i) => _PlaceRow(vm: vm, place: places[i], first: i == 0),
-                ),
-                if (places.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                      child: Text('장소 검색: 카카오맵', style: AppTextStyles.tiny.copyWith(color: AppColors.placeholder)),
+      builder: (context, scroll) {
+        onScroll?.call(scroll);
+        return DecoratedBox(
+          decoration: const BoxDecoration(
+            borderRadius: _radius,
+            boxShadow: [BoxShadow(color: Color(0x2417202E), blurRadius: 24, offset: Offset(0, -6))],
+          ),
+          child: Material(
+            color: AppColors.paper,
+            borderRadius: _radius,
+            clipBehavior: Clip.antiAlias,
+            child: Obx(() {
+              final places = vm.sorted;
+              final picked = vm.selected.value;
+              return CustomScrollView(
+                controller: scroll,
+                slivers: [
+                  // 손잡이만 목록을 올려도 위에 붙어 있고, 내용이 밑으로 지나가면 살짝 그림자가 진다
+                  PinnedHeaderSliver(
+                    child: ListenableBuilder(
+                      listenable: scroll,
+                      builder: (_, _) =>
+                          _Handle(lifted: scroll.hasClients && scroll.positions.length == 1 && scroll.offset > 0),
                     ),
                   ),
-                // 목록은 화면 맨 아래까지 이어지고, 마지막 줄만 떠 있는 하단 메뉴 위로 올라오게 비운다
-                SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
-              ],
-            );
-          }),
-        ),
-      ),
+                  // 매장을 고르면 시트 내용이 그 매장 화면으로 바뀐다. 다른 매장으로 바꿀 때는 살짝 흐려지며 교체
+                  if (picked != null) ...[
+                    SliverToBoxAdapter(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        layoutBuilder: (current, previous) =>
+                            Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+                        child: _StoreView(key: ValueKey(picked.id), vm: vm, place: picked),
+                      ),
+                    ),
+                    SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
+                  ] else
+                    ..._list(places),
+                ],
+              );
+            }),
+          ),
+        );
+      },
     );
   }
+
+  /// 매장 목록 (고른 매장이 없을 때)
+  List<Widget> _list(List<NearbyPlace> places) => [
+    // 제목·요약은 목록과 함께 위로 밀려 올라간다
+    SliverToBoxAdapter(
+      child: _Header(vm: vm, places: places),
+    ),
+    SliverList.builder(
+      itemCount: places.length,
+      itemBuilder: (_, i) => _PlaceRow(vm: vm, place: places[i], first: i == 0),
+    ),
+    if (places.isNotEmpty)
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Text('장소 검색: 카카오맵', style: AppTextStyles.tiny.copyWith(color: AppColors.placeholder)),
+        ),
+      ),
+    // 목록은 화면 맨 아래까지 이어지고, 마지막 줄만 떠 있는 하단 메뉴 위로 올라오게 비운다
+    SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
+  ];
 }
 
 /// 시트 맨 위 손잡이. 목록을 올려도 위에 붙어 있다
@@ -212,7 +238,7 @@ class _PlaceRow extends StatelessWidget {
           foregroundDecoration: first ? null : const _InsetTopLine(left: 20 + 44 + 14, color: AppColors.divider),
           child: Row(
             children: [
-              ShopLogo(category: vm.categoryOf(place.shop), size: 44),
+              ShopLogo(category: vm.categoryOf(place.shop), shop: place.shop, size: 44),
               const Width(14),
               Expanded(
                 child: Column(
@@ -279,4 +305,133 @@ class _InsetTopLinePainter extends BoxPainter {
         ..strokeWidth = 1,
     );
   }
+}
+
+/// 시트 안 매장 화면 (시안 v8 3번): "목록" · 매장 머리 · 여기서 쓸 수 있는 기프티콘.
+///
+/// 접힘 높이에서는 손잡이 아래 "목록"과 매장 머리 한 줄까지만 보인다
+class _StoreView extends StatelessWidget {
+  const _StoreView({super.key, required this.vm, required this.place});
+
+  final NearbyViewModel vm;
+  final NearbyPlace place;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final gifticons = vm.usableAt(place);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 목록으로 돌아가기. 지도 빈 곳·안드로이드 뒤로 가기도 같다
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Semantics(
+            button: true,
+            label: '목록으로 돌아가기',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => vm.select(null),
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 24,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6, right: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.ink2),
+                      Text(
+                        '목록',
+                        style: AppTextStyles.label.copyWith(color: AppColors.ink2, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+          child: Row(
+            children: [
+              ShopLogo(category: vm.categoryOf(place.shop), shop: place.shop, size: 44),
+              const Width(14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(place.name, style: AppTextStyles.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const Height(4),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: vm.distanceLabel(place),
+                            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(text: ' · ${place.address}'),
+                        ],
+                      ),
+                      style: AppTextStyles.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (gifticons.isNotEmpty) ...[
+                const Width(10),
+                Text('${gifticons.length}개', style: AppTextStyles.label.copyWith(color: AppColors.ink2)),
+                const Width(8),
+                DdayPill(gifticon: gifticons.first, today: today),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+          child: Text('여기서 쓸 수 있어요 ${gifticons.length}개', style: AppTextStyles.groupTitle),
+        ),
+        for (final (i, g) in gifticons.indexed)
+          _GifticonRow(gifticon: g, today: today, first: i == 0, onTap: vm.openGifticon),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          // 카카오 로컬 API 이용 시 출처 표시 권장
+          child: Text('장소 검색: 카카오맵', style: AppTextStyles.tiny.copyWith(color: AppColors.placeholder)),
+        ),
+      ],
+    );
+  }
+}
+
+/// 매장 화면의 기프티콘 한 줄: 상품명 · 남은 날 · 화살표. 누르면 바코드 화면
+class _GifticonRow extends StatelessWidget {
+  const _GifticonRow({required this.gifticon, required this.today, required this.first, required this.onTap});
+
+  final Gifticon gifticon;
+  final DateTime today;
+  final bool first;
+  final ValueChanged<Gifticon> onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => onTap(gifticon),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+      foregroundDecoration: first ? null : const _InsetTopLine(left: 20, color: AppColors.divider),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(gifticon.name, style: AppTextStyles.itemTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const Width(8),
+          DdayPill(gifticon: gifticon, today: today),
+          const Width(4),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.placeholder),
+        ],
+      ),
+    ),
+  );
 }
