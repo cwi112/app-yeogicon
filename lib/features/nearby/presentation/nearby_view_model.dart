@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
+import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/config/app_env.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
@@ -35,7 +36,7 @@ enum LocationAccess {
 ///
 /// 지도는 탭을 처음 열 때 만든다. 앱을 켜자마자 위치 권한을 묻지 않게 하려는 것.
 class NearbyViewModel extends BaseViewModel {
-  NearbyViewModel(this._tabIndex, this._repository, this._places);
+  NearbyViewModel(this._shell, this._repository, this._places);
 
   /// 하단 탭에서 이 탭의 순서
   static const tab = 1;
@@ -43,7 +44,8 @@ class NearbyViewModel extends BaseViewModel {
   /// 위치를 못 받을 때 보여 줄 곳 (서울시청)
   static const fallbackCenter = NLatLng(37.5666, 126.9784);
 
-  final RxInt _tabIndex;
+  final ShellViewModel _shell;
+  RxInt get _tabIndex => _shell.index;
   final GifticonRepository _repository;
   final KakaoPlaceApi _places;
 
@@ -279,6 +281,24 @@ class NearbyViewModel extends BaseViewModel {
   }
 
   void select(NearbyPlace? place) => selected.value = place;
+
+  /// 아래 목록 시트를 펼쳤는지. 펼치면 하단 메뉴를 숨겨 목록이 화면 끝까지 보이게 한다
+  void onSheetExpanded(bool expanded) => _shell.navHiddenOn.value = expanded ? tab : null;
+
+  bool get sheetExpanded => _shell.navHiddenOn.value == tab;
+
+  /// 목록에 보일 매장: 가까운 순. 내 위치를 알면 내 위치에서, 모르면 검색한 곳에서 잰 거리로
+  List<NearbyPlace> get sorted => [...visible]..sort((a, b) => _distanceOf(a).compareTo(_distanceOf(b)));
+
+  double _distanceOf(NearbyPlace place) {
+    final here = me.value;
+    return here == null ? place.distance.toDouble() : here.distanceTo(NLatLng(place.lat, place.lng));
+  }
+
+  /// 매장까지 거리 글자. 내 위치를 모르면 검색한 곳에서 잰 거리
+  String distanceLabel(NearbyPlace place) => _format(_distanceOf(place).round());
+
+  static String _format(int m) => m < 1000 ? '${m}m' : '${(m / 1000).toStringAsFixed(1)}km';
 
   void onLocated(NLatLng latLng) {
     me.value = latLng;
