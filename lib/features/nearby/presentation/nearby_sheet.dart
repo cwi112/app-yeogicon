@@ -128,20 +128,23 @@ class _Handle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 손잡이는 "끌 수 있다"는 표시만 하면 된다 → 가늘고 연하게.
+    // 목록이 밑으로 지나갈 때는 무거운 그림자 대신 아주 옅은 그림자 + 머리카락 선으로 경계만 보여 준다
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      height: 24,
+      height: 20,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.paper,
+        border: Border(bottom: BorderSide(color: lifted ? AppColors.divider : AppColors.paper)),
         boxShadow: [
-          BoxShadow(color: Color(lifted ? 0x1417202E : 0x0017202E), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(color: Color(lifted ? 0x0A17202E : 0x0017202E), blurRadius: 6, offset: const Offset(0, 2)),
         ],
       ),
       child: Container(
-        width: 36,
+        width: 32,
         height: 4,
-        decoration: BoxDecoration(color: AppColors.perforation, borderRadius: BorderRadius.circular(2)),
+        decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
       ),
     );
   }
@@ -181,7 +184,7 @@ class _Header extends StatelessWidget {
       sub = '가장 가까운 곳: ${near.name} ${vm.distanceLabel(near)}';
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
