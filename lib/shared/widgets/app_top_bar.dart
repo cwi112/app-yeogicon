@@ -1,5 +1,6 @@
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
+import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 
 /// 화면 위쪽 바: 왼쪽 아이콘 버튼(뒤로·닫기)과 오른쪽 동작들. 제목은 본문에 크게 둔다.
@@ -14,12 +15,23 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   /// 뒤로 가기 버튼. 색 바탕 화면에서는 [color]를 흰색으로
-  factory AppTopBar.back({Key? key, required VoidCallback onBack, Color color = AppColors.primary}) =>
-      AppTopBar(key: key, leadingIcon: Icons.chevron_left_rounded, onLeading: onBack, leadingLabel: '뒤로', color: color);
+  factory AppTopBar.back({
+    Key? key,
+    required VoidCallback onBack,
+    Color color = AppColors.primary,
+    List<Widget> actions = const [],
+  }) => AppTopBar(
+    key: key,
+    leadingIcon: Icons.chevron_left_rounded,
+    onLeading: onBack,
+    leadingLabel: '뒤로',
+    color: color,
+    actions: actions,
+  );
 
   /// 닫기 버튼
-  factory AppTopBar.close({Key? key, required VoidCallback onClose}) =>
-      AppTopBar(key: key, leadingIcon: Icons.close_rounded, onLeading: onClose, leadingLabel: '닫기');
+  factory AppTopBar.close({Key? key, required VoidCallback onClose, List<Widget> actions = const []}) =>
+      AppTopBar(key: key, leadingIcon: Icons.close_rounded, onLeading: onClose, leadingLabel: '닫기', actions: actions);
 
   final IconData leadingIcon;
   final VoidCallback onLeading;
@@ -71,5 +83,24 @@ class AppTopBarAction extends StatelessWidget {
     onPressed: onPressed,
     tooltip: label,
     icon: Icon(icon, size: AppDimens.iconSize, color: AppColors.primary),
+  );
+}
+
+/// [AppTopBar] 오른쪽에 넣는 글자 버튼 (수정·삭제)
+class AppTopBarTextAction extends StatelessWidget {
+  const AppTopBarTextAction({super.key, required this.label, required this.onPressed, this.color = AppColors.primary});
+
+  final String label;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(foregroundColor: color, minimumSize: const Size(56, 48)),
+    child: Text(
+      label,
+      style: AppTextStyles.bodyStrong.copyWith(color: color, fontWeight: FontWeight.w600),
+    ),
   );
 }

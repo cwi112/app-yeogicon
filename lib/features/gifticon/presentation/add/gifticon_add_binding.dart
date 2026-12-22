@@ -6,6 +6,7 @@ import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_mo
 class GifticonAddBinding extends BaseBinding {
   @override
   void dependencies() {
-    lazy(() => GifticonAddViewModel(Get.find<GifticonRepository>()));
+    // 수정 화면으로 열면 기프티콘 id가 온다. 추가 화면이면 없음
+    lazy(() => GifticonAddViewModel(Get.find<GifticonRepository>(), editId: Get.arguments as String?));
   }
 }

@@ -8,6 +8,7 @@ import 'package:yeogicon/core/theme/app_theme.dart';
 import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
+import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
@@ -278,6 +279,67 @@ void main() {
     await tester.tap(find.text('그래도 저장'));
     await tester.pumpAndSettle();
     expect(items.last.name, '이디야커피 기프티콘');
+    await waitToast(tester);
+  });
+
+  /// 목록에서 첫 기프티콘(스타벅스)의 바코드 화면 → 수정
+  Future<GifticonAddViewModel> openEdit(WidgetTester tester) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('카페 아메리카노 T'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('수정'));
+    await tester.pumpAndSettle();
+    expect(find.text('기프티콘 수정'), findsOneWidget);
+    return Get.find<GifticonAddViewModel>();
+  }
+
+  testWidgets('수정: 저장된 값이 채워져 있고, 고치면 바코드 화면과 종류가 바뀐다', (tester) async {
+    final vm = await openEdit(tester);
+    expect(vm.shop.text, '스타벅스');
+    expect(vm.barcode.text, '9120 4471 0001');
+
+    vm.shop.text = 'GS25';
+    vm.name.text = '';
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('고친 내용 저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('기프티콘 수정'), findsNothing);
+    expect(find.text('GS25 기프티콘'), findsOneWidget);
+    final g = Get.find<GifticonRepository>().find('sample-1')!;
+    expect(g.category, GifticonCategory.store);
+    expect(g.barcode, '912044710001');
+    await waitToast(tester);
+  });
+
+  testWidgets('수정: 다른 기프티콘과 바코드가 같으면 막고, 보기를 누르면 그 기프티콘을 보여 준다', (tester) async {
+    final vm = await openEdit(tester);
+    vm.barcode.text = '9120 4471 0003'; // 예시 3번 BBQ
+    await tester.tap(find.text('고친 내용 저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('이미 등록된 기프티콘이에요'), findsOneWidget);
+    await tester.tap(find.text('등록된 것 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('황금올리브 치킨 한 마리'), findsOneWidget);
+    expect(Get.find<GifticonRepository>().find('sample-1')!.barcode, '912044710001');
+  });
+
+  testWidgets('삭제: 취소하면 그대로, 삭제하면 목록으로 돌아가고 사라진다', (tester) async {
+    await openEdit(tester);
+    final items = Get.find<GifticonRepository>().items;
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(items, hasLength(11));
+
+    await tester.tap(find.text('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('삭제').last);
+    await tester.pumpAndSettle();
+    expect(items, hasLength(10));
+    expect(find.text('카페 아메리카노 T'), findsNothing);
+    expect(find.bySemanticsLabel('전체 10'), findsOneWidget);
     await waitToast(tester);
   });
 

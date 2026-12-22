@@ -14,12 +14,19 @@ import 'package:yeogicon/shared/widgets/app_field_group.dart';
 import 'package:yeogicon/shared/widgets/app_top_bar.dart';
 import 'package:yeogicon/shared/widgets/dashed_border_box.dart';
 
-/// 기프티콘 추가: 점선 칸(이미지 고르기, 다음 단계) → 직접 입력 네 칸 → 저장
+/// 기프티콘 추가·수정. 수정은 저장된 값이 채워진 네 칸만 보여 주고, 오른쪽 위에 삭제가 있다.
+///
+/// 추가: 점선 칸(이미지 고르기, 다음 단계) → 직접 입력 네 칸 → 저장
 class GifticonAddView extends BaseView<GifticonAddViewModel> {
   const GifticonAddView({super.key});
 
   @override
-  PreferredSizeWidget? appBar(BuildContext context) => AppTopBar.close(onClose: Get.back);
+  PreferredSizeWidget? appBar(BuildContext context) => AppTopBar.close(
+    onClose: Get.back,
+    actions: [
+      if (controller.isEditing) AppTopBarTextAction(label: '삭제', color: AppColors.urgent, onPressed: controller.delete),
+    ],
+  );
 
   @override
   Color? pageColor(BuildContext context) => AppColors.canvas;
@@ -33,13 +40,15 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
-            child: Text('기프티콘 추가', style: AppTextStyles.headline),
+            child: Text(controller.isEditing ? '기프티콘 수정' : '기프티콘 추가', style: AppTextStyles.headline),
           ),
-          _ImagePicker(onTap: controller.pickImage),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
-            child: Text('직접 입력', style: AppTextStyles.groupTitle),
-          ),
+          if (!controller.isEditing) ...[
+            _ImagePicker(onTap: controller.pickImage),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+              child: Text('직접 입력', style: AppTextStyles.groupTitle),
+            ),
+          ],
           Obx(
             () => AppFieldGroup(
               children: [
@@ -99,7 +108,13 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
     top: false,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-      child: Obx(() => AppButton(label: '저장', dimmed: !controller.canSave.value, onPressed: controller.save)),
+      child: Obx(
+        () => AppButton(
+          label: controller.isEditing ? '고친 내용 저장' : '저장',
+          dimmed: !controller.canSave.value,
+          onPressed: controller.save,
+        ),
+      ),
     ),
   );
 }

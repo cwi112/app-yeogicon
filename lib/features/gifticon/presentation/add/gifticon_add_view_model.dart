@@ -5,7 +5,9 @@ import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/features/gifticon/presentation/add/barcode_input_formatter.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/brand_suggestions.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/brand_icons.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_mini_card.dart';
 import 'package:yeogicon/shared/feedback/app_confirm_sheet.dart';
 import 'package:yeogicon/shared/feedback/app_toast.dart';
@@ -20,13 +22,35 @@ enum AddField {
   final String emptyMessage;
 }
 
-/// 기프티콘 추가 화면의 상태와 동작
+/// 수정 화면을 닫을 때 바코드 화면에 알려 주는 것. 그냥 닫거나 고쳐서 저장했으면 null
+sealed class GifticonEditResult {
+  const GifticonEditResult();
+}
+
+/// 삭제하기로 했다. 지우는 일은 바코드 화면이 닫히면서 한다 (지워진 화면이 잠깐 보이지 않게)
+class GifticonDeleteRequested extends GifticonEditResult {
+  const GifticonDeleteRequested();
+}
+
+/// 바코드가 겹친 다른 기프티콘을 보기로 했다
+class GifticonShowOther extends GifticonEditResult {
+  const GifticonShowOther(this.id);
+  final String id;
+}
+
+/// 기프티콘 추가·수정 화면의 상태와 동작. [editId]가 있으면 그 기프티콘을 고친다
 ///
 /// 지금은 직접 입력만 된다. 이미지 고르기·자동 인식은 다음 단계에서 [pickImage]에 연결한다.
 class GifticonAddViewModel extends BaseViewModel {
-  GifticonAddViewModel(this._repository);
+  GifticonAddViewModel(this._repository, {String? editId})
+    : original = editId == null ? null : _repository.find(editId);
 
   final GifticonRepository _repository;
+
+  /// 고치기 전 기프티콘. 새로 추가할 때는 없음
+  final Gifticon? original;
+
+  bool get isEditing => original != null;
 
   static const shopMaxLength = 30;
   static const nameMaxLength = 50;
@@ -56,10 +80,21 @@ class GifticonAddViewModel extends BaseViewModel {
   @override
   void onInit() {
     super.onInit();
+    final g = original;
+    if (g != null) {
+      shop.text = g.shop;
+      name.text = g.name == _autoName(g.shop) ? '' : g.name; // 자동 이름은 비워 둬야 교환처를 바꿀 때 따라 바뀐다
+      barcode.text = BarcodeInputFormatter.format(g.barcode);
+      expiresAt.value = g.expiresAt;
+      canSave.value = true;
+    }
     shop.addListener(_onChanged);
     barcode.addListener(_onChanged);
     shopFocus.addListener(_updateSuggestions);
   }
+
+  /// 상품명을 비웠을 때 붙는 이름
+  static String _autoName(String shop) => '$shop 기프티콘';
 
   void pickImage() => AppToast.show('이미지로 등록하기는 다음 단계에서 연결돼요');
 
@@ -111,19 +146,30 @@ class GifticonAddViewModel extends BaseViewModel {
     }
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final existing = _repository.findByBarcode(barcode.text);
+    final existing = _repository.findByBarcode(barcode.text, exceptId: original?.id);
     if (existing != null) return _showDuplicate(existing);
     if (!await _confirmUnusual(expiry)) return;
 
     final brand = shop.text.trim();
     final product = name.text.trim();
     try {
-      await _repository.add(
-        shop: brand,
-        name: product.isEmpty ? '$brand 기프티콘' : product,
-        barcode: barcode.text,
-        expiresAt: expiry,
-      );
+      final title = product.isEmpty ? _autoName(brand) : product;
+      final g = original;
+      if (g == null) {
+        await _repository.add(shop: brand, name: title, barcode: barcode.text, expiresAt: expiry);
+      } else {
+        await _repository.update(
+          g.copyWith(
+            shop: brand,
+            name: title,
+            barcode: barcode.text,
+            // 번호를 고쳤으면 이미지에서 읽은 형식을 더는 믿을 수 없다 (EAN-13은 아무 번호나 못 그림)
+            barcodeFormat: _barcodeChanged ? BarcodeFormat.code128 : null,
+            expiresAt: expiry,
+            category: brand == g.shop ? null : BrandIcons.categoryOf(brand),
+          ),
+        );
+      }
     } on DuplicateBarcodeException catch (e) {
       return _showDuplicate(e.existing);
     } catch (e) {
@@ -132,8 +178,25 @@ class GifticonAddViewModel extends BaseViewModel {
       return;
     }
     Get.back();
-    AppToast.show('기프티콘을 저장했어요');
+    AppToast.show(isEditing ? '고친 내용을 저장했어요' : '기프티콘을 저장했어요');
   }
+
+  Future<void> delete() async {
+    final g = original;
+    if (g == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final ok = await AppConfirmSheet.show(
+      header: GifticonMiniCard(gifticon: g),
+      title: '이 기프티콘을 삭제할까요?',
+      description: '삭제하면 되돌릴 수 없어요.',
+      confirmLabel: '삭제',
+      cancelLabel: '취소',
+    );
+    if (ok == true) Get.back<GifticonEditResult>(result: const GifticonDeleteRequested());
+  }
+
+  bool get _barcodeChanged =>
+      GifticonRepository.normalizeBarcode(barcode.text) != GifticonRepository.normalizeBarcode(original?.barcode ?? '');
 
   void _focusOn(AddField field) {
     switch (field) {
@@ -147,8 +210,9 @@ class GifticonAddViewModel extends BaseViewModel {
   }
 
   /// 틀리지는 않았지만 잘못 적었을 수 있는 값은 한 번 묻는다. 저장해도 되면 true
+  /// 수정할 때는 바꾼 칸만 묻는다 (이미 확인하고 저장한 값이라)
   Future<bool> _confirmUnusual(DateTime expiry) async {
-    if (GifticonRepository.normalizeBarcode(barcode.text).length < _barcodeUsualLength) {
+    if (_barcodeChanged && GifticonRepository.normalizeBarcode(barcode.text).length < _barcodeUsualLength) {
       final ok = await AppConfirmSheet.show(
         title: '바코드 번호가 짧아요',
         description: '${barcode.text}\n빠진 숫자가 없는지 확인해 주세요.',
@@ -157,7 +221,7 @@ class GifticonAddViewModel extends BaseViewModel {
       );
       if (ok != true) return false;
     }
-    if (DateText.daysBetween(today, expiry) < 0) {
+    if (expiry != original?.expiresAt && DateText.daysBetween(today, expiry) < 0) {
       final ok = await AppConfirmSheet.show(
         title: '이미 기간이 지났어요',
         description: '${DateText.yearMonthDay(expiry)}까지예요. 저장하면 "만료"에 들어가요.',
@@ -181,7 +245,12 @@ class GifticonAddViewModel extends BaseViewModel {
       confirmLabel: '등록된 것 보기',
       cancelLabel: '닫기',
     );
-    if (open == true) await Get.offNamed(Routes.gifticonDetail, arguments: existing.id);
+    if (open != true) return;
+    if (isEditing) {
+      Get.back<GifticonEditResult>(result: GifticonShowOther(existing.id)); // 아래에 있는 바코드 화면이 바꿔 보여 준다
+    } else {
+      await Get.offNamed(Routes.gifticonDetail, arguments: existing.id);
+    }
   }
 
   @override

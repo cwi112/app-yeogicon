@@ -7,6 +7,7 @@ import 'package:yeogicon/features/settings/data/app_settings.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 import 'package:yeogicon/shared/feedback/app_confirm_sheet.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/gifticon_mini_card.dart';
@@ -14,10 +15,16 @@ import 'package:yeogicon/shared/feedback/app_toast.dart';
 
 /// 바코드 보기 화면의 상태와 동작
 class GifticonDetailViewModel extends BaseViewModel {
-  GifticonDetailViewModel(this._repository, this.id);
+  GifticonDetailViewModel(this._repository, String id) : _id = id.obs;
 
   final GifticonRepository _repository;
-  final String id;
+  final RxString _id;
+
+  /// 보고 있는 기프티콘. 수정하다 겹친 다른 기프티콘을 보기로 하면 바뀐다
+  String get id => _id.value;
+
+  /// 삭제한 기프티콘의 마지막 모습. 화면이 닫히는 동안 "찾을 수 없어요"가 잠깐 보이지 않게
+  Gifticon? _deleted;
 
   /// 화면 밝기를 올렸는지. 실패(지원 안 하는 기기 등)하면 안내 문구를 숨긴다.
   final brightened = false.obs;
@@ -26,18 +33,22 @@ class GifticonDetailViewModel extends BaseViewModel {
   @visibleForTesting
   static Duration askUsedAfter = const Duration(seconds: 5);
 
-  final DateTime _openedAt = DateTime.now();
+  DateTime _openedAt = DateTime.now();
 
   /// 한 번 열 때 한 번만 묻는다
   bool _askedUsed = false;
 
-  Gifticon? get gifticon => _repository.find(id);
+  Gifticon? get gifticon => _repository.find(id) ?? _deleted;
 
   DateTime get today => _repository.today;
 
   @override
   void onReady() {
     super.onReady();
+    _brightenIfNeeded();
+  }
+
+  void _brightenIfNeeded() {
     // 설정에서 "화면 밝게"를 끄면 밝기를 그대로 둔다
     final brighten = Get.find<AppSettings>().brightenBarcode.value;
     if (brighten && (gifticon?.isUsable(today) ?? false)) _setBrightness(max: true);
@@ -89,6 +100,35 @@ class GifticonDetailViewModel extends BaseViewModel {
       _repository.setUsed(id, used: true);
       AppToast.show('사용함으로 옮겼어요');
     }
+  }
+
+  /// 수정 화면을 연다. 삭제하거나 다른 기프티콘을 보기로 하고 돌아오면 여기서 처리한다
+  Future<void> openEdit() async {
+    if (gifticon == null) return;
+    final result = await Get.toNamed(Routes.gifticonEdit, arguments: id);
+    _openedAt = DateTime.now(); // 고치는 동안은 매장에서 보여 준 시간이 아니다
+    switch (result) {
+      case GifticonDeleteRequested():
+        return _delete();
+      case GifticonShowOther(id: final other):
+        _id.value = other;
+    }
+    _brightenIfNeeded(); // 날짜를 고쳐 다시 쓸 수 있게 됐을 수도 있다
+  }
+
+  Future<void> _delete() async {
+    _askedUsed = true;
+    _deleted = gifticon;
+    try {
+      await _repository.delete(id);
+    } catch (e) {
+      logger.e('기프티콘 삭제 실패', error: e);
+      _askedUsed = false;
+      AppToast.show('삭제하지 못했어요. 다시 해 주세요');
+      return;
+    }
+    Get.back();
+    AppToast.show('기프티콘을 삭제했어요');
   }
 
   void markUsed() {
