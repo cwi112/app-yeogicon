@@ -31,12 +31,16 @@ class PrivacyCover extends StatefulWidget {
 }
 
 class _PrivacyCoverState extends State<PrivacyCover> {
+  /// 겹쳐 떠 있는 가림 화면 수 (바코드 화면 위의 원본 크게 보기). 마지막 하나가 닫힐 때만 가리기를 푼다
+  static int _open = 0;
+
   late final AppLifecycleListener _lifecycle;
   bool _covered = false;
 
   @override
   void initState() {
     super.initState();
+    _open++;
     PrivacyCover._hideFromRecents(true);
     _lifecycle = AppLifecycleListener(
       onInactive: () => _setCovered(true),
@@ -53,7 +57,8 @@ class _PrivacyCoverState extends State<PrivacyCover> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    PrivacyCover._hideFromRecents(false);
+    _open--;
+    if (_open == 0) PrivacyCover._hideFromRecents(false);
     super.dispose();
   }
 

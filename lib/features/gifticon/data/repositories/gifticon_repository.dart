@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
+import 'package:yeogicon/features/gifticon/data/scan/gifticon_images.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/brand_icons.dart';
 
 /// 같은 바코드 번호의 기프티콘이 이미 있어서 저장하지 않았을 때
@@ -19,10 +22,13 @@ class DuplicateBarcodeException implements Exception {
 /// 휴대폰 안 데이터베이스([AppDatabase])에 저장하고, 화면은 [items]를 본다.
 /// 쓰는 곳은 이 클래스뿐이라, DB에 쓸 때마다 [items]도 같이 바꾼다 (DB를 다시 읽지 않음).
 class GifticonRepository {
-  GifticonRepository(this._db, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  GifticonRepository(this._db, {this.images, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   final AppDatabase _db;
   final DateTime Function() _clock;
+
+  /// 원본 이미지 보관함. 이미지를 쓰지 않는 테스트에서는 없음
+  final GifticonImages? images;
   static const _uuid = Uuid();
 
   /// 화면이 Obx로 지켜보는 목록. 바뀌면 화면이 자동으로 다시 그려진다.
@@ -34,6 +40,15 @@ class GifticonRepository {
   Future<void> load() async {
     final rows = await (_db.select(_db.gifticons)..orderBy([(t) => OrderingTerm.asc(t.registeredAt)])).get();
     items.assignAll(rows.map(_fromRow));
+  }
+
+  /// 등록하다 만 이미지 정리. [load]로 목록을 읽은 뒤, 앱이 켜질 때 한 번
+  Future<void> removeUnusedImages() async => images?.removeUnused({for (final g in items) ?g.imagePath});
+
+  /// 원본 이미지 파일. 직접 입력한 기프티콘이면 null
+  File? imageOf(Gifticon g) {
+    final name = g.imagePath;
+    return name == null ? null : images?.file(name);
   }
 
   Gifticon? find(String id) => items.firstWhereOrNull((g) => g.id == id);
@@ -94,7 +109,9 @@ class GifticonRepository {
 
   Future<void> delete(String id) async {
     await (_db.delete(_db.gifticons)..where((t) => t.id.equals(id))).go();
+    final image = find(id)?.imagePath;
     items.removeWhere((g) => g.id == id);
+    if (image != null) await images?.remove(image);
   }
 
   Future<void> setUsed(String id, {required bool used}) async {

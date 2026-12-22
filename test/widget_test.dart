@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -10,6 +12,8 @@ import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/features/gifticon/data/scan/gifticon_images.dart';
+import 'package:yeogicon/features/gifticon/data/scan/image_reader.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
@@ -419,4 +423,51 @@ void main() {
     final context = tester.element(find.text('카페 아메리카노 T'));
     expect(Theme.of(context).textTheme.titleMedium?.fontFamily, AppTheme.fontFamily);
   });
+
+  testWidgets('이미지로 등록: 읽은 값이 채워지고, 읽은 형식과 이미지까지 저장된다', (tester) async {
+    late Directory temp;
+    late GifticonRepository repository;
+    late GifticonAddViewModel vm;
+    await tester.runAsync(() async {
+      temp = Directory.systemTemp.createTempSync('yeogicon_add');
+      final source = File('${temp.path}/shot.png')..writeAsBytesSync([1, 2, 3]);
+      repository = GifticonRepository(db, images: GifticonImages(Directory('${temp.path}/images')..createSync()));
+      vm = GifticonAddViewModel(repository, reader: const _FakeReader(), pickFile: () async => source.path)..onInit();
+      await vm.pickImage();
+    });
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    expect(vm.shop.text, 'GS25');
+    expect(vm.barcode.text, '8801 2345 6789 3');
+    expect(vm.invalid, isEmpty);
+    expect(vm.canSave.value, isTrue);
+
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.runAsync(vm.save);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    final saved = repository.items.single;
+    expect(saved.barcode, '8801234567893');
+    expect(saved.barcodeFormat, BarcodeFormat.ean13);
+    expect(repository.imageOf(saved)?.existsSync(), isTrue);
+    vm.onClose();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    expect(repository.imageOf(saved)?.existsSync(), isTrue); // 저장한 이미지는 화면이 닫혀도 남는다
+  });
+}
+
+class _FakeReader extends ImageReader {
+  const _FakeReader();
+
+  @override
+  Future<ImageReading> read(String path, {bool text = true}) async => const ImageReading(
+    barcodes: [
+      ReadBarcode(value: '8801234567893', format: BarcodeFormat.ean13, box: Rect.fromLTRB(0.2, 0.3, 0.8, 0.4)),
+    ],
+    lines: [
+      ReadLine(text: 'GS25 모바일 상품권', box: Rect.fromLTRB(0.2, 0.1, 0.8, 0.12)),
+      ReadLine(text: '유효기간 2030.03.31', box: Rect.fromLTRB(0.2, 0.5, 0.8, 0.52)),
+    ],
+  );
 }

@@ -53,6 +53,8 @@ class AppFieldRow extends StatefulWidget {
     this.focusNode,
     this.inputFormatters,
     this.error,
+    this.note,
+    this.number,
     this.footer,
   }) : assert(controller != null || onTap != null);
 
@@ -75,6 +77,12 @@ class AppFieldRow extends StatefulWidget {
 
   /// 고쳐야 할 내용. 있으면 이름표가 빨개지고 값 아래에 문구가 나온다.
   final String? error;
+
+  /// 한 번 더 확인해 달라는 노란 안내. [error]가 있으면 그것만 보여 준다
+  final String? note;
+
+  /// 이름표 앞의 번호 (원본 이미지 위 번호 상자와 짝)
+  final int? number;
 
   /// 값 아래에 붙는 것 (추천 단추 등)
   final Widget? footer;
@@ -109,6 +117,8 @@ class _AppFieldRowState extends State<AppFieldRow> {
     final field = widget.controller;
     final icon = widget.trailingIcon;
     final error = widget.error;
+    final note = widget.note;
+    final number = widget.number;
     final footer = widget.footer;
     final accent = error != null ? AppColors.urgent : (_focused ? AppColors.brand : null);
 
@@ -146,17 +156,31 @@ class _AppFieldRowState extends State<AppFieldRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.label,
-                        style: accent == null
-                            ? AppTextStyles.fieldLabel
-                            : AppTextStyles.fieldLabel.copyWith(color: accent),
+                      Row(
+                        children: [
+                          if (number != null) ...[
+                            NumberBadge(
+                              number,
+                              color: error == null && note != null ? AppColors.soon : AppColors.brand,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            widget.label,
+                            style: accent == null
+                                ? AppTextStyles.fieldLabel
+                                : AppTextStyles.fieldLabel.copyWith(color: accent),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       content,
                       if (error != null) ...[
                         const SizedBox(height: 4),
                         Text(error, style: AppTextStyles.label.copyWith(color: AppColors.urgent)),
+                      ] else if (note != null) ...[
+                        const SizedBox(height: 4),
+                        Text(note, style: AppTextStyles.label.copyWith(color: AppColors.soon)),
                       ],
                       ?footer,
                     ],
@@ -170,4 +194,25 @@ class _AppFieldRowState extends State<AppFieldRow> {
       ),
     );
   }
+}
+
+/// 동그란 번호표. 원본 이미지의 상자와 입력칸을 짝지을 때 쓴다
+class NumberBadge extends StatelessWidget {
+  const NumberBadge(this.number, {super.key, required this.color});
+
+  final int number;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 16,
+    height: 16,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    child: Text(
+      '$number',
+      style: AppTextStyles.tiny.copyWith(color: AppColors.paper, fontWeight: FontWeight.w700, fontSize: 10, height: 1),
+      textScaler: TextScaler.noScaling,
+    ),
+  );
 }

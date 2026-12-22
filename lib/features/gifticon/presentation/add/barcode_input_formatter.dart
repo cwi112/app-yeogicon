@@ -23,5 +23,11 @@ class BarcodeInputFormatter extends TextInputFormatter {
     );
   }
 
+  /// 칸에 남는 글자만 (숫자·영문). 칸의 번호와 저장된 번호가 같은지 볼 때 쓴다
+  static String clean(String code) {
+    final s = code.replaceAll(_notAllowed, '');
+    return s.length > maxLength ? s.substring(0, maxLength) : s;
+  }
+
   static String format(String code) => code.replaceAllMapped(RegExp('.{4}(?=.)'), (m) => '${m[0]} ');
 }

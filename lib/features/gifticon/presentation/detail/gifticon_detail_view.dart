@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -8,11 +10,14 @@ import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
+import 'package:yeogicon/features/gifticon/data/scan/barcode_drawing.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_style.dart';
+import 'package:yeogicon/features/gifticon/presentation/widgets/original_image.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/remaining_text.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/shared/widgets/app_button.dart';
+import 'package:yeogicon/shared/widgets/app_segment.dart';
 import 'package:yeogicon/shared/widgets/app_top_bar.dart';
 import 'package:yeogicon/shared/widgets/coupon_shape.dart';
 import 'package:yeogicon/shared/widgets/empty_view.dart';
@@ -64,18 +69,36 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
       if (g == null) {
         return const EmptyView(icon: Icons.search_off_rounded, title: '기프티콘을 찾을 수 없어요');
       }
+      final image = controller.image;
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CouponShape(
-              direction: Axis.vertical,
-              radius: 28,
-              notchRadius: AppDimens.notchLarge,
-              first: _TicketTop(gifticon: g, today: controller.today),
-              second: _TicketBarcode(gifticon: g, brightened: controller.brightened.value),
-            ),
+            if (image != null) ...[
+              AppSegment(
+                labels: const ['바코드', '원본'],
+                index: controller.showOriginal.value ? 1 : 0,
+                onSelect: (i) => controller.showOriginal.value = i == 1,
+              ),
+              const Height(12),
+            ],
+            if (image != null && controller.showOriginal.value)
+              _OriginalCard(file: image)
+            else
+              CouponShape(
+                direction: Axis.vertical,
+                radius: 28,
+                notchRadius: AppDimens.notchLarge,
+                first: _TicketTop(gifticon: g, today: controller.today),
+                second: _TicketBarcode(
+                  gifticon: g,
+                  brightened: controller.brightened.value,
+                  image: image,
+                  originalBox: controller.barcodeBox.value,
+                  onCopy: controller.copyNumber,
+                ),
+              ),
             const Height(14),
             _WhereCard(shop: g.shop, onTap: controller.openNearby),
           ],
@@ -98,27 +121,8 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
               : g.isUsable(controller.today)
               ? ('사용했어요', controller.markUsed)
               : null;
-          return Row(
-            children: [
-              AppButton(
-                icon: Icons.image_outlined,
-                tone: AppButtonTone.onColorGhost,
-                semanticLabel: '원본 이미지 보기',
-                onPressed: controller.openImage,
-              ),
-              if (main != null) ...[
-                const Width(10),
-                Expanded(
-                  child: AppButton(
-                    label: main.$1,
-                    tone: AppButtonTone.onColor,
-                    accent: _background(),
-                    onPressed: main.$2,
-                  ),
-                ),
-              ],
-            ],
-          );
+          if (main == null) return const SizedBox.shrink();
+          return AppButton(label: main.$1, tone: AppButtonTone.onColor, accent: _background(), onPressed: main.$2);
         }),
       ),
     );
@@ -198,10 +202,48 @@ class _TicketTop extends StatelessWidget {
 }
 
 class _TicketBarcode extends StatelessWidget {
-  const _TicketBarcode({required this.gifticon, required this.brightened});
+  const _TicketBarcode({
+    required this.gifticon,
+    required this.brightened,
+    required this.image,
+    required this.originalBox,
+    required this.onCopy,
+  });
 
   final Gifticon gifticon;
   final bool brightened;
+  final File? image;
+
+  /// 다시 그린 것을 믿을 수 없을 때 대신 보여 줄 원본의 바코드 자리
+  final Rect? originalBox;
+
+  /// 번호 복사 (바코드 없이 번호만 있는 쿠폰)
+  final VoidCallback onCopy;
+
+  Widget _barcode() {
+    final file = image;
+    final box = originalBox;
+    if (file != null && box != null) {
+      return SizedBox(
+        height: 160,
+        width: double.infinity,
+        child: OriginalImage(file: file, focus: box, tight: true),
+      );
+    }
+    final format = gifticon.barcodeFormat;
+    final barcode = BarcodeDrawing.of(format);
+    if (barcode == null) return const SizedBox.shrink();
+    final square = BarcodeDrawing.isSquare(format);
+    return BarcodeWidget(
+      barcode: barcode,
+      data: gifticon.barcode,
+      width: square ? 200 : null,
+      height: square ? 200 : 108,
+      drawText: false,
+      color: AppColors.primary,
+      errorBuilder: (_, _) => Text('바코드를 그릴 수 없어요', style: AppTextStyles.caption),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,16 +251,21 @@ class _TicketBarcode extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       child: Column(
         children: [
-          BarcodeWidget(
-            barcode: Barcode.code128(),
-            data: gifticon.barcode,
-            height: 108,
-            drawText: false,
-            color: AppColors.primary,
-            errorBuilder: (_, _) => Text('바코드를 그릴 수 없어요', style: AppTextStyles.caption),
-          ),
-          const Height(12),
-          Text(gifticon.barcodeText, style: AppTextStyles.barcodeNumber, textAlign: TextAlign.center),
+          if (gifticon.barcodeFormat == BarcodeFormat.none) ...[
+            Text(
+              gifticon.barcodeText,
+              style: AppTextStyles.barcodeNumber.copyWith(fontSize: 26, height: 1.4),
+              textAlign: TextAlign.center,
+            ),
+            TextButton(
+              onPressed: onCopy,
+              child: Text('번호 복사', style: AppTextStyles.label.copyWith(color: AppColors.ink2)),
+            ),
+          ] else ...[
+            _barcode(),
+            const Height(12),
+            Text(gifticon.barcodeText, style: AppTextStyles.barcodeNumber, textAlign: TextAlign.center),
+          ],
           if (brightened) ...[
             const Height(10),
             Row(
@@ -234,6 +281,32 @@ class _TicketBarcode extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "원본"을 골랐을 때: 등록할 때 고른 이미지. 누르면 화면 가득 크게 본다
+class _OriginalCard extends StatelessWidget {
+  const _OriginalCard({required this.file});
+
+  final File file;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '원본 이미지 크게 보기',
+    child: GestureDetector(
+      onTap: () => OriginalImageViewer.show(file),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: ColoredBox(
+          color: AppColors.paper,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.56,
+            child: OriginalImage(file: file),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// 근처 매장: 색 바탕 위 반투명 흰 띠
