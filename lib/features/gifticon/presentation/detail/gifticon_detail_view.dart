@@ -48,8 +48,11 @@ class GifticonDetailView extends BaseView<GifticonDetailViewModel> {
   );
 
   @override
-  PreferredSizeWidget? appBar(BuildContext context) =>
-      AppTopBar.back(onBack: controller.onBack, color: AppColors.paper);
+  PreferredSizeWidget? appBar(BuildContext context) => AppTopBar.back(
+    onBack: controller.onBack,
+    color: AppColors.paper,
+    actions: [AppTopBarTextAction(label: '수정', color: AppColors.paper, onPressed: controller.openEdit)],
+  );
 
   @override
   Color? pageColor(BuildContext context) => Colors.transparent;

@@ -8,4 +8,7 @@ abstract final class Routes {
 
   /// 기프티콘 추가
   static const gifticonAdd = '/gifticon/add';
+
+  /// 기프티콘 수정 (추가와 같은 화면). arguments: 기프티콘 id(String), 결과: GifticonEditResult 또는 null
+  static const gifticonEdit = '/gifticon/edit';
 }

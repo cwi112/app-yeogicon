@@ -33,6 +33,7 @@ class AppButton extends StatelessWidget {
     this.tone = AppButtonTone.primary,
     this.semanticLabel,
     this.accent = AppColors.primary,
+    this.dimmed = false,
   }) : assert(label != null || icon != null);
 
   final VoidCallback onPressed;
@@ -43,6 +44,9 @@ class AppButton extends StatelessWidget {
 
   /// onColor 톤의 글자색 (화면 바탕색과 같게)
   final Color accent;
+
+  /// 아직 할 수 없는 상태를 흐리게 보여 준다. 누를 수는 있다 (눌러서 무엇이 빠졌는지 알려 줄 때)
+  final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +67,7 @@ class AppButton extends StatelessWidget {
         height: AppDimens.buttonHeight,
         width: text == null ? AppDimens.buttonHeight : null,
         child: Material(
-          color: background,
+          color: dimmed ? background.withValues(alpha: 0.4) : background,
           borderRadius: radius,
           child: InkWell(
             borderRadius: radius,

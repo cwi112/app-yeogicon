@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
 import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_shadows.dart';
@@ -13,7 +14,10 @@ class AppFieldGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppDimens.radiusTicket), boxShadow: AppShadows.card),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
+        boxShadow: AppShadows.card,
+      ),
       child: Material(
         color: AppColors.paper,
         borderRadius: BorderRadius.circular(AppDimens.radiusTicket),
@@ -46,6 +50,10 @@ class AppFieldRow extends StatefulWidget {
     this.keyboardType,
     this.trailingIcon,
     this.highlight,
+    this.focusNode,
+    this.inputFormatters,
+    this.error,
+    this.footer,
   }) : assert(controller != null || onTap != null);
 
   final String label;
@@ -61,23 +69,36 @@ class AppFieldRow extends StatefulWidget {
   /// 확인이 필요한 칸이면 값과 아이콘을 이 색으로 강조한다.
   final Color? highlight;
 
+  /// 화면 쪽에서 이 칸으로 커서를 옮겨야 할 때 준다. 준 쪽에서 정리(dispose)한다.
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// 고쳐야 할 내용. 있으면 이름표가 빨개지고 값 아래에 문구가 나온다.
+  final String? error;
+
+  /// 값 아래에 붙는 것 (추천 단추 등)
+  final Widget? footer;
+
   @override
   State<AppFieldRow> createState() => _AppFieldRowState();
 }
 
 class _AppFieldRowState extends State<AppFieldRow> {
-  final _focus = FocusNode();
+  late final FocusNode _focus = widget.focusNode ?? FocusNode();
   bool _focused = false;
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+    _focus.addListener(_onFocus);
   }
+
+  void _onFocus() => setState(() => _focused = _focus.hasFocus);
 
   @override
   void dispose() {
-    _focus.dispose();
+    _focus.removeListener(_onFocus);
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 
@@ -87,12 +108,16 @@ class _AppFieldRowState extends State<AppFieldRow> {
     final hintStyle = AppTextStyles.field.copyWith(color: AppColors.placeholder, fontWeight: FontWeight.w500);
     final field = widget.controller;
     final icon = widget.trailingIcon;
+    final error = widget.error;
+    final footer = widget.footer;
+    final accent = error != null ? AppColors.urgent : (_focused ? AppColors.brand : null);
 
     final Widget content = field != null
         ? TextField(
             controller: field,
             focusNode: _focus,
             keyboardType: widget.keyboardType,
+            inputFormatters: widget.inputFormatters,
             style: valueStyle,
             decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: hintStyle),
           )
@@ -110,32 +135,36 @@ class _AppFieldRowState extends State<AppFieldRow> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               width: 3,
-              decoration: BoxDecoration(
-                color: _focused ? AppColors.brand : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: accent ?? Colors.transparent, borderRadius: BorderRadius.circular(2)),
             ),
           ),
           Padding(
-          padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.label,
-                      style: _focused ? AppTextStyles.fieldLabel.copyWith(color: AppColors.brand) : AppTextStyles.fieldLabel,
-                    ),
-                    const SizedBox(height: 3),
-                    content,
-                  ],
+            padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: accent == null
+                            ? AppTextStyles.fieldLabel
+                            : AppTextStyles.fieldLabel.copyWith(color: accent),
+                      ),
+                      const SizedBox(height: 3),
+                      content,
+                      if (error != null) ...[
+                        const SizedBox(height: 4),
+                        Text(error, style: AppTextStyles.label.copyWith(color: AppColors.urgent)),
+                      ],
+                      ?footer,
+                    ],
+                  ),
                 ),
-              ),
-              if (icon != null) Icon(icon, size: 20, color: widget.highlight ?? AppColors.muted),
-            ],
-          ),
+                if (icon != null) Icon(icon, size: 20, color: widget.highlight ?? AppColors.muted),
+              ],
+            ),
           ),
         ],
       ),

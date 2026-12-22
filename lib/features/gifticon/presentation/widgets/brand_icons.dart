@@ -19,6 +19,27 @@ abstract final class BrandIcons {
   /// 브랜드 아이콘, 모르는 브랜드면 종류 아이콘
   static IconData of(String shop, GifticonCategory category) => match(shop) ?? ofCategory(category);
 
+  /// 브랜드로 정한 종류(로고 바탕 색). 모르는 브랜드는 기타
+  static GifticonCategory categoryOf(String shop) => switch (match(shop)) {
+    LucideIcons.coffee || LucideIcons.cupSoda => GifticonCategory.cafe,
+    LucideIcons.donut ||
+    LucideIcons.croissant ||
+    LucideIcons.cakeSlice ||
+    LucideIcons.iceCreamBowl ||
+    LucideIcons.iceCreamCone => GifticonCategory.dessert,
+    LucideIcons.drumstick ||
+    LucideIcons.hamburger ||
+    LucideIcons.pizza ||
+    LucideIcons.sandwich ||
+    LucideIcons.soup ||
+    LucideIcons.beef ||
+    LucideIcons.fish ||
+    LucideIcons.salad ||
+    LucideIcons.utensils => GifticonCategory.food,
+    LucideIcons.store || LucideIcons.shoppingCart || LucideIcons.shoppingBag => GifticonCategory.store,
+    _ => GifticonCategory.other,
+  };
+
   /// 표에서 찾은 아이콘. 없으면 null
   static IconData? match(String shop) {
     final name = _normalize(shop);
