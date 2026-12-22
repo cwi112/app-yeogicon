@@ -17,6 +17,41 @@ abstract final class BrandSuggestions {
     'CGV', '롯데시네마', '메가박스', '교보문고', '영풍문고', '예스24', '알라딘', '문화상품권', '컬쳐랜드', '해피머니', //
   ];
 
+  /// 쿠폰 이미지에 정식 이름과 다르게 적히는 이름
+  static const _aliases = {
+    '비비큐': 'BBQ', '비에이치씨': 'BHC', '이디야': '이디야커피', '메가커피': '메가MGC커피', '메가엠지씨커피': '메가MGC커피', //
+    '컴포즈': '컴포즈커피', '투썸': '투썸플레이스', '할리스커피': '할리스', '매머드': '매머드커피', '베스킨라빈스': '배스킨라빈스', //
+    '파리바게트': '파리바게뜨', '뚜레주르': '뚜레쥬르', '던킨도너츠': '던킨', '크리스피크림': '크리스피크림도넛', //
+    '교촌': '교촌치킨', '굽네': '굽네치킨', '처갓집': '처갓집양념치킨', '도미노': '도미노피자', '이삭': '이삭토스트', //
+    '씨유': 'CU', '지에스25': 'GS25', '이마트 24': '이마트24', '씨지브이': 'CGV', '신세계상품권': '신세계백화점', //
+    'starbucks': '스타벅스', 'twosome': '투썸플레이스', 'baskin': '배스킨라빈스', 'dunkin': '던킨', 'ediya': '이디야커피', //
+    '7-eleven': '세븐일레븐', 'emart24': '이마트24', 'burger king': '버거킹', 'mcdonald': '맥도날드', 'domino': '도미노피자', //
+  };
+
+  /// [text] 안에 들어 있는 브랜드의 정식 이름. 여러 개면 가장 길게 맞은 것(이마트24 > 이마트). 없으면 null
+  static String? find(String text) {
+    final key = _key(text);
+    String? best;
+    var length = 0;
+    void consider(String word, String name) {
+      final k = _key(word);
+      if (k.length <= length) return;
+      // 영문 3글자 이하(CU, BBQ)는 다른 낱말에 섞이기 쉬워, 앞뒤에 영문이 없고 대문자일 때만 맞다고 본다
+      final hit = RegExp(r'^[a-z]{1,3}$').hasMatch(k)
+          ? RegExp('(?<![A-Za-z])${k.toUpperCase()}(?![A-Za-z])').hasMatch(text)
+          : key.contains(k);
+      if (!hit) return;
+      best = name;
+      length = k.length;
+    }
+
+    for (final name in _names) {
+      consider(name, name);
+    }
+    _aliases.forEach(consider);
+    return best;
+  }
+
   static String _key(String s) => s.toLowerCase().replaceAll(RegExp(r'\s'), '');
 
   /// [input]이 들어간 이름. 그 글자로 시작하는 이름이 먼저. 이미 다 썼으면 빈 목록

@@ -517,7 +517,7 @@ class _MapButton extends StatelessWidget {
 /// 위쪽 작은 상태 안내. 검색 중이거나 근처에 매장이 없을 때만
 String? _statusTextOf(NearbyViewModel vm) {
   if (vm.searching.value) return '주변 매장을 찾고 있어요';
-  if (vm.searchedOnce.value && vm.visible.isEmpty) {
+  if (vm.visible.isEmpty && vm.emptyReason == NearbyEmptyReason.noPlace) {
     final shop = vm.filter.value;
     return shop == null ? '근처 1km 안에 쓸 수 있는 매장이 없어요' : '근처 1km 안에 $shop 매장이 없어요';
   }

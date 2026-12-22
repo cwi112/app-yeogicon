@@ -22,5 +22,6 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        ImageReader.register(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 }

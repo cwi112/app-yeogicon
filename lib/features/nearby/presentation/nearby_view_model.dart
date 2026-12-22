@@ -32,6 +32,24 @@ enum LocationAccess {
   bool get blocked => this == denied || this == deniedForever || this == serviceOff;
 }
 
+/// 매장 목록이 비어 있는 이유. 시트에 이유와 다음에 할 일을 알려 준다
+enum NearbyEmptyReason {
+  /// 등록한 기프티콘이 하나도 없음
+  noGifticon,
+
+  /// 등록한 것은 있지만 모두 썼거나 기한이 지남
+  noUsable,
+
+  /// 아직 찾기 전이거나 찾는 중
+  searching,
+
+  /// 인터넷 문제 등으로 찾지 못함
+  failed,
+
+  /// 찾았는데 근처에 없음
+  noPlace,
+}
+
 /// 주변 매장 탭의 상태와 동작.
 ///
 /// 지도는 탭을 처음 열 때 만든다. 앱을 켜자마자 위치 권한을 묻지 않게 하려는 것.
@@ -85,6 +103,18 @@ class NearbyViewModel extends BaseViewModel {
 
   /// 한 번이라도 검색을 마쳤는지 (주변에 매장이 없다는 안내용)
   final searchedOnce = false.obs;
+
+  /// 마지막 검색이 통째로 실패했는지 (근처에 매장이 없는 것과 구분하려고)
+  final searchFailed = false.obs;
+
+  /// 매장 목록이 비었을 때 그 이유
+  NearbyEmptyReason get emptyReason {
+    if (_repository.items.isEmpty) return NearbyEmptyReason.noGifticon;
+    if (_usable.isEmpty) return NearbyEmptyReason.noUsable;
+    if (searching.value) return NearbyEmptyReason.searching;
+    if (searchFailed.value || !_places.available) return NearbyEmptyReason.failed;
+    return searchedOnce.value ? NearbyEmptyReason.noPlace : NearbyEmptyReason.searching;
+  }
 
   /// 마지막으로 받은 내 위치
   final me = Rxn<NLatLng>();
@@ -183,7 +213,8 @@ class NearbyViewModel extends BaseViewModel {
       if (access.value.blocked) searchHere();
       return;
     }
-    canResearch.value = far;
+    // 쓸 수 있는 기프티콘이 없으면 찾을 매장도 없으니 검색 버튼을 띄우지 않는다
+    canResearch.value = far && _usable.isNotEmpty;
   }
 
   /// 지도에 반경 원을 그릴 가운데: 검색 버튼이 떠 있을 때만, 버튼을 누르면 찾을 곳(지금 지도 가운데)
@@ -244,6 +275,7 @@ class NearbyViewModel extends BaseViewModel {
     final shops = {for (final g in _usable) g.shop};
     if (shops.isEmpty) {
       places.clear();
+      canResearch.value = false;
       return;
     }
     searching.value = true;
@@ -273,7 +305,8 @@ class NearbyViewModel extends BaseViewModel {
     }
     // 그사이 지도를 다른 곳으로 옮겼으면 옛 결과는 버린다
     if (_lastSearch != center) return;
-    if (failed == shops.length) AppToast.show('주변 매장을 불러오지 못했어요');
+    searchFailed.value = failed == shops.length;
+    if (searchFailed.value) AppToast.show('주변 매장을 불러오지 못했어요');
     places.assignAll(found.values);
     searchedOnce.value = true;
     if (selected.value != null && !found.containsKey(selected.value!.id)) selected.value = null;
@@ -318,6 +351,8 @@ class NearbyViewModel extends BaseViewModel {
     final m = here.distanceTo(NLatLng(place.lat, place.lng)).round();
     return m < 1000 ? '${m}m' : '${(m / 1000).toStringAsFixed(1)}km';
   }
+
+  void openAdd() => Get.toNamed(Routes.gifticonAdd);
 
   void openGifticon(Gifticon g) => Get.toNamed(Routes.gifticonDetail, arguments: g.id);
 

@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // 기프티콘 이미지 읽기 (ImageReader.kt). 인식 모델이 앱에 들어 있어 이미지가 휴대폰 밖으로 나가지 않는다
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+}

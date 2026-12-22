@@ -8,6 +8,7 @@ import 'package:yeogicon/features/gifticon/presentation/widgets/dday_pill.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 import 'package:yeogicon/features/nearby/data/kakao_place_api.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
+import 'package:yeogicon/shared/widgets/app_button.dart';
 
 /// 주변 매장 지도 아래의 시트 높이 세 단계 (화면 위에서 잰 px가 아니라, 아래에서 잰 시트 높이)
 class NearbySheetSizes {
@@ -79,6 +80,9 @@ class NearbySheet extends StatelessWidget {
             child: Obx(() {
               final places = vm.sorted;
               final picked = vm.selected.value;
+              // 여기(Obx 안)서 읽어야 상태가 바뀔 때 빈 목록 안내도 같이 바뀐다
+              final empty = vm.emptyReason;
+              final shop = vm.filter.value;
               return CustomScrollView(
                 controller: scroll,
                 slivers: [
@@ -102,7 +106,7 @@ class NearbySheet extends StatelessWidget {
                     ),
                     SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
                   ] else
-                    ..._list(places),
+                    ..._list(places, empty, shop),
                 ],
               );
             }),
@@ -113,11 +117,15 @@ class NearbySheet extends StatelessWidget {
   }
 
   /// 매장 목록 (고른 매장이 없을 때)
-  List<Widget> _list(List<NearbyPlace> places) => [
+  List<Widget> _list(List<NearbyPlace> places, NearbyEmptyReason empty, String? shop) => [
     // 제목·요약은 목록과 함께 위로 밀려 올라간다
     SliverToBoxAdapter(
-      child: _Header(vm: vm, places: places),
+      child: _Header(vm: vm, places: places, empty: empty, shop: shop),
     ),
+    if (places.isEmpty)
+      SliverToBoxAdapter(
+        child: _EmptyAction(vm: vm, reason: empty),
+      ),
     SliverList.builder(
       itemCount: places.length,
       itemBuilder: (_, i) => _PlaceRow(vm: vm, place: places[i], first: i == 0),
@@ -167,21 +175,31 @@ class _Handle extends StatelessWidget {
 
 /// "쓸 수 있는 매장 N곳" + 가장 가까운 곳 한 줄. 접힘일 때는 손잡이와 이것만 보인다
 class _Header extends StatelessWidget {
-  const _Header({required this.vm, required this.places});
+  const _Header({required this.vm, required this.places, required this.empty, required this.shop});
 
   final NearbyViewModel vm;
   final List<NearbyPlace> places;
 
+  /// 목록이 비었을 때 그 이유
+  final NearbyEmptyReason empty;
+
+  /// 위쪽 필터에서 고른 브랜드
+  final String? shop;
+
   @override
   Widget build(BuildContext context) {
     final Widget title;
-    final String? sub;
-    if (vm.searching.value && places.isEmpty) {
-      title = Text('주변 매장을 찾고 있어요', style: AppTextStyles.title);
-      sub = null;
-    } else if (places.isEmpty) {
-      title = Text(vm.searchedOnce.value ? '근처에 쓸 수 있는 매장이 없어요' : '주변 매장', style: AppTextStyles.title);
-      sub = vm.searchedOnce.value ? '지도를 옮겨 다른 곳에서 찾아보세요' : null;
+    final String sub;
+    if (places.isEmpty) {
+      final (text, description) = switch (empty) {
+        NearbyEmptyReason.noGifticon => ('아직 등록한 기프티콘이 없어요', '등록하면 쓸 수 있는 근처 매장을 찾아 드려요'),
+        NearbyEmptyReason.noUsable => ('지금 쓸 수 있는 기프티콘이 없어요', '새로 등록하면 근처 매장을 찾아 드려요'),
+        NearbyEmptyReason.searching => ('주변 매장을 찾고 있어요', '잠시만 기다려 주세요'),
+        NearbyEmptyReason.failed => ('주변 매장을 불러오지 못했어요', '인터넷 연결을 확인하고 다시 찾아보세요'),
+        NearbyEmptyReason.noPlace => (shop == null ? '근처에 쓸 수 있는 매장이 없어요' : '근처에 $shop 매장이 없어요', '지도를 옮겨 다른 곳에서 찾아보세요'),
+      };
+      title = Text(text, style: AppTextStyles.title);
+      sub = description;
     } else {
       title = Text.rich(
         TextSpan(
@@ -204,13 +222,31 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           title,
-          if (sub != null) ...[
-            const Height(4),
-            Text(sub, style: AppTextStyles.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
+          const Height(4),
+          Text(sub, style: AppTextStyles.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
+  }
+}
+
+/// 매장 목록이 비었을 때 바로 할 수 있는 일. 할 일이 없는 상태(찾는 중 등)면 아무것도 없다
+class _EmptyAction extends StatelessWidget {
+  const _EmptyAction({required this.vm, required this.reason});
+
+  final NearbyViewModel vm;
+  final NearbyEmptyReason reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = switch (reason) {
+      NearbyEmptyReason.noGifticon ||
+      NearbyEmptyReason.noUsable => AppButton(icon: Icons.add_rounded, label: '기프티콘 등록하기', onPressed: vm.openAdd),
+      NearbyEmptyReason.failed => AppButton(label: '다시 찾기', tone: AppButtonTone.secondary, onPressed: vm.searchHere),
+      NearbyEmptyReason.searching || NearbyEmptyReason.noPlace => null,
+    };
+    if (button == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: button);
   }
 }
 

@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.5.0 · 기프티콘 직접 등록 · 수정 · 삭제\n\n[바뀐 점]\n• 등록한 기프티콘이 휴대폰 안에 저장되어 앱을 꺼도 남음\n• 연습용 예시 기프티콘이 사라지고 빈 목록에서 시작\n• 교환처를 쓰면 브랜드를 추천하고, 브랜드에 맞는 색과 아이콘이 자동으로 정해짐\n• 바코드 번호는 4자리씩 띄어 보이고, 같은 번호는 한 번만 등록됨\n• 바코드 화면 오른쪽 위에서 수정, 수정 화면 오른쪽 위에서 삭제\n\n[이렇게 써 봐 주세요]\n1. 기프티콘을 등록하고 앱을 완전히 껐다 켜도 남아 있는지\n2. 한글로 교환처를 쓸 때 추천이 잘 나오고 글자가 깨지지 않는지\n3. 같은 바코드를 다시 넣으면 막히고, 등록된 것 보기로 넘어가는지\n4. 수정과 삭제가 되고, 다시 켜도 그대로인지\n\n[아직 안 되는 것]\n• 갤러리 이미지로 등록하기와 원본 이미지 보기는 다음 단계에서 연결"
+    "text": "1.6.0 · 이미지로 기프티콘 등록\n\n[바뀐 점]\n• 갤러리에서 기프티콘 이미지를 고르면 교환처, 상품명, 유효기간, 바코드를 읽어 채움\n• 원본과 읽은 값을 같은 번호로 짝지어 비교. 글자 칸을 누르면 원본의 그 자리가 확대됨\n• 바코드 화면 위에서 바코드와 원본을 바꿔 볼 수 있음\n• 바코드를 원래 형식 그대로 그리고, 원본과 다르게 읽히면 원본의 바코드를 보여 줌\n• 주변 매장에 보여 줄 매장이 없을 때 이유와 다음에 할 일을 안내\n\n[이렇게 써 봐 주세요]\n1. 앱을 업데이트해도 전에 등록한 기프티콘이 그대로인지\n2. 실제 기프티콘 캡처를 여러 장 골라 네 칸이 맞게 채워지는지\n3. 틀리거나 빈 칸이 있으면 어느 앱에서 받은 쿠폰인지\n4. 매장에서 바코드가 찍히는지. 안 찍히면 원본으로 바꿔 보기\n\n[알아 두기]\n• 이미지는 휴대폰 안에서만 읽고 저장함\n• 한글 읽기는 iOS 16 이상에서 됨"
   },
   {
     "language": "en-US",
-    "text": "1.5.0 · Add, edit and delete gifticons\n\n[CHANGES]\n• Gifticons are saved on your phone and stay after closing the app\n• Sample gifticons are gone; the list starts empty\n• Brand suggestions, duplicate barcode check, edit and delete"
+    "text": "1.6.0 · Add gifticons from an image\n\n[CHANGES]\n• Pick an image and the brand, product, expiry date and barcode are filled in\n• Compare each value with the original image before saving\n• Switch between the barcode and the original image\n• Clear guidance when there are no nearby stores to show"
   }
 ]

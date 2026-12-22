@@ -1,8 +1,13 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/features/gifticon/data/scan/barcode_drawing.dart';
+import 'package:yeogicon/features/gifticon/data/scan/image_reader.dart';
 import 'package:yeogicon/features/settings/data/app_settings.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
@@ -15,9 +20,10 @@ import 'package:yeogicon/shared/feedback/app_toast.dart';
 
 /// 바코드 보기 화면의 상태와 동작
 class GifticonDetailViewModel extends BaseViewModel {
-  GifticonDetailViewModel(this._repository, String id) : _id = id.obs;
+  GifticonDetailViewModel(this._repository, String id, {this._reader = const ImageReader()}) : _id = id.obs;
 
   final GifticonRepository _repository;
+  final ImageReader _reader;
   final RxString _id;
 
   /// 보고 있는 기프티콘. 수정하다 겹친 다른 기프티콘을 보기로 하면 바뀐다
@@ -46,6 +52,7 @@ class GifticonDetailViewModel extends BaseViewModel {
   void onReady() {
     super.onReady();
     _brightenIfNeeded();
+    _checkBarcode();
   }
 
   void _brightenIfNeeded() {
@@ -112,7 +119,9 @@ class GifticonDetailViewModel extends BaseViewModel {
         return _delete();
       case GifticonShowOther(id: final other):
         _id.value = other;
+        showOriginal.value = false;
     }
+    _checkBarcode(); // 번호가 바뀌었을 수 있다
     _brightenIfNeeded(); // 날짜를 고쳐 다시 쓸 수 있게 됐을 수도 있다
   }
 
@@ -155,6 +164,36 @@ class GifticonDetailViewModel extends BaseViewModel {
     AppToast.show('다시 사용 가능으로 옮겼어요');
   }
 
-  // 원본 이미지는 이미지로 등록하는 기능과 함께 연결한다
-  void openImage() => AppToast.show('원본 이미지는 이미지 등록 기능과 함께 열 수 있어요');
+  /// 원본 이미지. 직접 입력한 기프티콘이면 null
+  File? get image {
+    final g = gifticon;
+    return g == null ? null : _repository.imageOf(g);
+  }
+
+  /// 위쪽 전환에서 "원본"을 골랐는지
+  final showOriginal = false.obs;
+
+  /// 다시 그린 바코드를 믿을 수 없을 때, 대신 보여 줄 원본의 바코드 자리
+  final barcodeBox = Rxn<Rect>();
+
+  /// 다시 그린 바코드가 원본과 똑같이 읽히는지 앱이 스스로 확인한다. 아니면 원본의 바코드를 잘라 보여 준다
+  Future<void> _checkBarcode() async {
+    final g = gifticon;
+    final file = image;
+    barcodeBox.value = null;
+    if (g == null || file == null) return;
+    try {
+      final box = await BarcodeDrawing.originalBoxIfUnsafe(g, file.path, reader: _reader);
+      if (!isClosed && gifticon?.barcode == g.barcode) barcodeBox.value = box;
+    } catch (e) {
+      logger.w('바코드 확인 실패', error: e);
+    }
+  }
+
+  Future<void> copyNumber() async {
+    final number = gifticon?.barcode;
+    if (number == null) return;
+    await Clipboard.setData(ClipboardData(text: number));
+    AppToast.show('번호를 복사했어요');
+  }
 }
