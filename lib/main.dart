@@ -7,8 +7,10 @@ import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/core/config/app_env.dart';
+import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/licenses/asset_licenses.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +30,12 @@ Future<void> main() async {
 
   // 설정 값 저장소 (휴대폰 안). 앱이 켜지기 전에 열어 두고 AppBinding의 AppSettings가 쓴다
   Get.put(await SharedPreferences.getInstance(), permanent: true);
+
+  // 기프티콘 저장소 (휴대폰 안 데이터베이스). 첫 화면부터 목록이 보이게 먼저 읽어 둔다
+  final gifticons = GifticonRepository(AppDatabase());
+  await gifticons.load();
+  if (AppEnv.sampleData) await gifticons.seedSamples();
+  Get.put(gifticons, permanent: true);
 
   runApp(const App());
 }

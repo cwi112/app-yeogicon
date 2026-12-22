@@ -13,13 +13,16 @@ abstract final class AppEnv {
   /// 카카오 로컬(장소 검색) REST API 키 (카카오 디벨로퍼스 → 앱 → 플랫폼 키 → REST API 키)
   static const String kakaoRestApiKey = String.fromEnvironment('KAKAO_REST_API_KEY');
 
+  /// 개발·스크린샷용 예시 기프티콘을 넣을지 (`--dart-define=SAMPLE_DATA=true`). 저장된 게 하나도 없을 때만 넣는다
+  static const bool sampleData = bool.fromEnvironment('SAMPLE_DATA');
+
   static void ensureConfigured() {
-    final missing = <String>[
-      if (apiBaseUrl.isEmpty) 'API_BASE_URL',
-    ];
+    final missing = <String>[if (apiBaseUrl.isEmpty) 'API_BASE_URL'];
     if (missing.isNotEmpty) {
-      throw StateError('환경 값이 없습니다: ${missing.join(', ')}\n'
-          '.env 파일을 확인하고 --dart-define-from-file=.env 옵션으로 실행하세요. (.env.example 참고)');
+      throw StateError(
+        '환경 값이 없습니다: ${missing.join(', ')}\n'
+        '.env 파일을 확인하고 --dart-define-from-file=.env 옵션으로 실행하세요. (.env.example 참고)',
+      );
     }
   }
 }

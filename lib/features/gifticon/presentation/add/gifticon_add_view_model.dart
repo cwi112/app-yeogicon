@@ -30,7 +30,10 @@ class GifticonAddViewModel extends BaseViewModel {
     error.value = '';
   }
 
-  void save() {
+  bool _saving = false;
+
+  Future<void> save() async {
+    if (_saving) return; // 두 번 빠르게 눌러도 한 번만
     final expiry = expiresAt.value;
     final missing = <String>[
       if (shop.text.trim().isEmpty) '교환처',
@@ -42,12 +45,18 @@ class GifticonAddViewModel extends BaseViewModel {
       error.value = '비어 있는 칸을 채워 주세요: ${missing.join(', ')}';
       return;
     }
-    _repository.add(
-      shop: shop.text.trim(),
-      name: name.text.trim(),
-      barcode: barcode.text.replaceAll(' ', ''),
-      expiresAt: expiry,
-    );
+    _saving = true;
+    try {
+      await _repository.add(shop: shop.text.trim(), name: name.text.trim(), barcode: barcode.text, expiresAt: expiry);
+    } on DuplicateBarcodeException {
+      error.value = '이미 등록된 기프티콘이에요. 같은 바코드 번호는 한 번만 등록할 수 있어요';
+      return;
+    } catch (_) {
+      error.value = '저장하지 못했어요. 다시 눌러 주세요';
+      return;
+    } finally {
+      _saving = false;
+    }
     Get.back();
     AppToast.show('기프티콘을 저장했어요');
   }

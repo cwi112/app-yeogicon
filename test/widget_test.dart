@@ -1,19 +1,30 @@
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogicon/app/app.dart';
 import 'package:yeogicon/app/shell/shell_view_model.dart';
 import 'package:yeogicon/core/theme/app_theme.dart';
+import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
+import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 
 void main() {
+  late AppDatabase db;
+  tearDown(() => db.close());
+
   setUp(() async {
     Get.reset();
     SharedPreferences.setMockInitialValues({});
     Get.put(await SharedPreferences.getInstance(), permanent: true);
+    // 메모리에만 있는 임시 DB + 예시 기프티콘 11개
+    db = AppDatabase(NativeDatabase.memory());
+    final gifticons = GifticonRepository(db);
+    await gifticons.seedSamples();
+    Get.put(gifticons, permanent: true);
   });
 
   testWidgets('홈에 이번 주 만료 개수, 절취선 탭, 묶음 목록이 보인다', (tester) async {

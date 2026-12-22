@@ -1,0 +1,8 @@
+# 코드 자동 생성(build_runner) 설정. drift는 데이터베이스 파일에만 돌린다.
+# 전체 lib를 돌리면 아이콘 패키지(lucide, 파일이 아주 큼)까지 읽느라 오래 걸린다
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/core/database/**
