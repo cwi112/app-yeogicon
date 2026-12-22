@@ -7,9 +7,12 @@ import 'package:yeogicon/features/gifticon/presentation/widgets/shop_logo.dart';
 
 /// 어떤 기프티콘 이야기인지 보여 주는 작은 회색 카드 (확인 창 위쪽)
 class GifticonMiniCard extends StatelessWidget {
-  const GifticonMiniCard({super.key, required this.gifticon});
+  const GifticonMiniCard({super.key, required this.gifticon, this.caption});
 
   final Gifticon gifticon;
+
+  /// 상품명 위 작은 글자. 없으면 교환처
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,12 @@ class GifticonMiniCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(gifticon.shop, style: AppTextStyles.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  caption ?? gifticon.shop,
+                  style: AppTextStyles.caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Text(gifticon.name, style: AppTextStyles.itemTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),

@@ -9,6 +9,7 @@ import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
+import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
 
@@ -213,7 +214,71 @@ void main() {
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('비어 있는 칸을 채워 주세요'), findsOneWidget);
+    expect(find.text('교환처를 적어 주세요'), findsOneWidget);
+    expect(find.text('유효기간 마지막 날을 골라 주세요'), findsOneWidget);
+    expect(find.text('바코드 번호를 적어 주세요'), findsOneWidget);
+
+    // 채운 칸의 안내만 바로 사라진다
+    await tester.enterText(find.byType(TextField).first, '스타');
+    await tester.pumpAndSettle();
+    expect(find.text('교환처를 적어 주세요'), findsNothing);
+    expect(find.text('바코드 번호를 적어 주세요'), findsOneWidget);
+
+    // 추천 브랜드를 누르면 이름이 채워진다
+    await tester.tap(find.text('스타벅스').last);
+    await tester.pumpAndSettle();
+    expect(Get.find<GifticonAddViewModel>().shop.text, '스타벅스');
+  });
+
+  /// 추가 화면을 열고 값을 채운 뒤 저장을 누른다
+  Future<void> fillAndSave(WidgetTester tester, {required String barcode, required int days}) async {
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('기프티콘 추가'));
+    await tester.pumpAndSettle();
+    final vm = Get.find<GifticonAddViewModel>();
+    vm.shop.text = '이디야커피';
+    vm.barcode.text = barcode;
+    vm.setExpiry(vm.today.add(Duration(days: days)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> waitToast(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('같은 바코드면 이미 등록된 것을 알려 주고, 보기를 누르면 그 바코드 화면으로 간다', (tester) async {
+    await fillAndSave(tester, barcode: '9120 4471 0001', days: 30); // 예시 데이터 1번 (스타벅스)
+    expect(find.text('이미 등록된 기프티콘이에요'), findsOneWidget);
+
+    await tester.tap(find.text('등록된 것 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('기프티콘 추가'), findsNothing);
+    expect(find.text('9120 4471 0001'), findsOneWidget);
+    expect(Get.find<GifticonRepository>().items, hasLength(11));
+  });
+
+  testWidgets('짧은 번호와 지난 날짜는 한 번씩 묻고 저장한다. 상품명이 비면 자동 이름', (tester) async {
+    await fillAndSave(tester, barcode: '1234', days: -3);
+    final items = Get.find<GifticonRepository>().items;
+
+    expect(find.text('바코드 번호가 짧아요'), findsOneWidget);
+    await tester.tap(find.text('고칠게요'));
+    await tester.pumpAndSettle();
+    expect(items, hasLength(11));
+
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('이대로 저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('이미 기간이 지났어요'), findsOneWidget);
+    await tester.tap(find.text('그래도 저장'));
+    await tester.pumpAndSettle();
+    expect(items.last.name, '이디야커피 기프티콘');
+    await waitToast(tester);
   });
 
   testWidgets('유효기간 칸을 누르면 달력이 뜨고, 90일을 고르면 그 날짜가 칸에 들어간다', (tester) async {

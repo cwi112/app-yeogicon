@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/core/theme/app_colors.dart';
@@ -5,6 +6,7 @@ import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
+import 'package:yeogicon/features/gifticon/presentation/add/barcode_input_formatter.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/widgets/expiry_date_sheet.dart';
 import 'package:yeogicon/shared/widgets/app_button.dart';
@@ -41,49 +43,50 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
           Obx(
             () => AppFieldGroup(
               children: [
-                AppFieldRow(label: '교환처', controller: controller.shop, hint: '스타벅스'),
-                AppFieldRow(label: '상품명', controller: controller.name, hint: '카페 아메리카노 T'),
+                AppFieldRow(
+                  label: '교환처',
+                  controller: controller.shop,
+                  focusNode: controller.shopFocus,
+                  hint: '스타벅스',
+                  inputFormatters: [LengthLimitingTextInputFormatter(GifticonAddViewModel.shopMaxLength)],
+                  error: _errorOf(AddField.shop),
+                  footer: controller.suggestions.isEmpty
+                      ? null
+                      : _Suggestions(names: controller.suggestions.toList(), onTap: controller.pickSuggestion),
+                ),
+                AppFieldRow(
+                  label: '상품명 (선택)',
+                  controller: controller.name,
+                  focusNode: controller.nameFocus,
+                  hint: '카페 아메리카노 T',
+                  inputFormatters: [LengthLimitingTextInputFormatter(GifticonAddViewModel.nameMaxLength)],
+                ),
                 AppFieldRow(
                   label: '유효기간',
                   hint: '마지막 날 고르기',
                   value: controller.expiresAt.value == null ? null : DateText.full(controller.expiresAt.value!),
                   trailingIcon: Icons.calendar_today_outlined,
                   onTap: _pickDate,
+                  error: _errorOf(AddField.expiry),
                 ),
                 AppFieldRow(
                   label: '바코드 번호',
                   controller: controller.barcode,
+                  focusNode: controller.barcodeFocus,
                   hint: '숫자만 입력',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [BarcodeInputFormatter()],
+                  error: _errorOf(AddField.barcode),
                 ),
               ],
             ),
           ),
-          Obx(() {
-            final message = controller.error.value;
-            if (message.isEmpty) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-              // 문구가 두 줄이 되어도 아이콘은 첫 줄 가운데에 맞춘다 (13px × 줄높이 1.4 ≈ 18 → 위 1px)
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.error_outline_rounded, size: 16, color: AppColors.urgent),
-                  ),
-                  const Width(6),
-                  Expanded(
-                    child: Text(message, style: AppTextStyles.label.copyWith(color: AppColors.urgent)),
-                  ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );
   }
+
+  String? _errorOf(AddField field) => controller.invalid.contains(field) ? field.emptyMessage : null;
 
   Future<void> _pickDate() async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -96,9 +99,47 @@ class GifticonAddView extends BaseView<GifticonAddViewModel> {
     top: false,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-      child: AppButton(label: '저장', onPressed: controller.save),
+      child: Obx(() => AppButton(label: '저장', dimmed: !controller.canSave.value, onPressed: controller.save)),
     ),
   );
+}
+
+/// 교환처 칸 아래 추천 브랜드 단추. 한 줄로 두고 넘치면 옆으로 민다
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.names, required this.onTap});
+
+  final List<String> names;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final name in names)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Material(
+                  color: AppColors.brandSoft,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => onTap(name),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      child: Text(name, style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// 이미지 고르는 점선 칸. 아이콘과 글자는 가운데 정렬
