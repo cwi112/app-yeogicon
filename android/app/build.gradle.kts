@@ -6,12 +6,15 @@ plugins {
 
 android {
     namespace = "com.yeogicon.app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications가 37 이상을 요구한다
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // 만료 알림(flutter_local_notifications)이 요구하는 Java API 지원
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -49,6 +52,7 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // 기프티콘 이미지 읽기 (ImageReader.kt). 인식 모델이 앱에 들어 있어 이미지가 휴대폰 밖으로 나가지 않는다
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")

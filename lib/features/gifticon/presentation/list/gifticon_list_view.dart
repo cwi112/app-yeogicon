@@ -27,7 +27,13 @@ class GifticonListView extends BaseView<GifticonListViewModel> {
     return NestedScrollView(
       headerSliverBuilder: (context, _) => [
         SliverToBoxAdapter(
-          child: _Header(onBell: controller.openNotifications, onAdd: controller.openAdd),
+          child: Obx(
+            () => _Header(
+              unread: controller.hasUnreadAlert,
+              onBell: controller.openNotifications,
+              onAdd: controller.openAdd,
+            ),
+          ),
         ),
         SliverToBoxAdapter(child: Obx(() => _Headline(count: controller.dueThisWeek))),
         const SliverToBoxAdapter(child: Height(18)),
@@ -124,8 +130,9 @@ class _TabPage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onBell, required this.onAdd});
+  const _Header({required this.unread, required this.onBell, required this.onAdd});
 
+  final bool unread;
   final VoidCallback onBell;
   final VoidCallback onAdd;
 
@@ -151,8 +158,13 @@ class _Header extends StatelessWidget {
           const Spacer(),
           IconButton(
             onPressed: onBell,
-            tooltip: '알림',
-            icon: const Icon(CupertinoIcons.bell, size: AppDimens.iconSize, color: AppColors.primary),
+            tooltip: unread ? '새 알림' : '알림',
+            icon: Badge(
+              isLabelVisible: unread,
+              smallSize: 8,
+              backgroundColor: AppColors.urgent,
+              child: const Icon(CupertinoIcons.bell, size: AppDimens.iconSize, color: AppColors.primary),
+            ),
           ),
           const Width(2),
           // 기프티콘 추가: 남색 동그라미 안 흰 + (시안 v6 B)

@@ -10,6 +10,9 @@ import 'package:yeogicon/core/theme/app_theme.dart';
 import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
+import 'package:yeogicon/features/alerts/data/alert_center.dart';
+import 'package:yeogicon/features/alerts/data/alert_phone.dart';
+import 'package:yeogicon/features/alerts/presentation/alerts_view.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/data/scan/gifticon_images.dart';
@@ -17,9 +20,13 @@ import 'package:yeogicon/features/gifticon/data/scan/image_reader.dart';
 import 'package:yeogicon/features/gifticon/presentation/add/gifticon_add_view_model.dart';
 import 'package:yeogicon/features/gifticon/presentation/detail/gifticon_detail_view_model.dart';
 import 'package:yeogicon/features/nearby/presentation/nearby_view_model.dart';
+import 'package:yeogicon/features/settings/data/app_settings.dart';
+
+import 'fakes/fake_alert_phone.dart';
 
 void main() {
   late AppDatabase db;
+  late FakeAlertPhone phone;
   tearDown(() => db.close());
 
   setUp(() async {
@@ -31,6 +38,9 @@ void main() {
     final gifticons = GifticonRepository(db);
     await gifticons.seedSamples();
     Get.put(gifticons, permanent: true);
+    Get.put(db, permanent: true);
+    phone = FakeAlertPhone();
+    Get.put<AlertPhone>(phone, permanent: true);
   });
 
   testWidgets('홈에 이번 주 만료 개수, 절취선 탭, 묶음 목록이 보인다', (tester) async {
@@ -196,18 +206,6 @@ void main() {
       tester.widget<InkWell>(find.ancestor(of: find.text('알림 시점'), matching: find.byType(InkWell)).first).onTap,
       isNull,
     );
-
-    // 근처 매장 알림은 처음엔 꺼져 있고, 누르면 켜진다
-    Switch nearbySwitch() => tester.widget<Switch>(
-      find.descendant(
-        of: find.ancestor(of: find.text('근처 매장 알림'), matching: find.byType(InkWell)).first,
-        matching: find.byType(Switch),
-      ),
-    );
-    expect(nearbySwitch().value, isFalse);
-    await tester.tap(find.text('근처 매장 알림'));
-    await tester.pumpAndSettle();
-    expect(nearbySwitch().value, isTrue);
   });
 
   testWidgets('추가 화면에서 빈 칸으로 저장하면 비어 있는 칸을 알려 준다', (tester) async {
@@ -254,6 +252,138 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   }
+
+  group('만료 알림', () {
+    testWidgets('허용 전이면 처음 저장한 뒤 한 번만 묻고, 받기를 누르면 예약된다', (tester) async {
+      phone.allowed = false;
+      await fillAndSave(tester, barcode: '555566667777', days: 30);
+      expect(find.text('사라지기 전에 알려 드릴까요?'), findsOneWidget);
+      expect(find.text('이디야커피, 3일 남았어요'), findsOneWidget);
+      expect(phone.requests, 0); // 휴대폰의 허용 창은 "알림 받기"를 누른 다음에
+
+      await tester.tap(find.text('알림 받기'));
+      await tester.pumpAndSettle();
+      expect(phone.requests, 1);
+      expect(phone.scheduled, isNotEmpty);
+      await waitToast(tester);
+    });
+
+    testWidgets('나중에를 누르면 다음 저장 때 다시 묻지 않는다', (tester) async {
+      phone.allowed = false;
+      await fillAndSave(tester, barcode: '555566667777', days: 30);
+      await tester.tap(find.text('나중에'));
+      await tester.pumpAndSettle();
+      expect(phone.requests, 0);
+      expect(Get.find<AppSettings>().alertPrompted.value, isTrue);
+
+      await tester.tap(find.byTooltip('기프티콘 추가'));
+      await tester.pumpAndSettle();
+      final vm = Get.find<GifticonAddViewModel>();
+      vm.shop.text = 'CU';
+      vm.barcode.text = '888899990000';
+      vm.setExpiry(vm.today.add(const Duration(days: 30)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+      expect(find.text('사라지기 전에 알려 드릴까요?'), findsNothing);
+      await waitToast(tester);
+    });
+
+    testWidgets('설정: 막혀 있으면 안내와 켜기, 켜면 다음 알림이 보이고 시점을 바꿀 수 있다', (tester) async {
+      phone.allowed = false;
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('설정'));
+      await tester.pumpAndSettle();
+      expect(find.text('알림이 꺼져 있어요'), findsOneWidget);
+      expect(find.textContaining('다음 알림은'), findsNothing);
+
+      await tester.tap(find.text('켜기'));
+      await tester.pumpAndSettle();
+      expect(find.text('알림이 꺼져 있어요'), findsNothing);
+      expect(find.textContaining('다음 알림은'), findsOneWidget);
+      await waitToast(tester);
+
+      await tester.tap(find.text('알림 시점'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3일 전').last);
+      await tester.tap(find.text('당일').last);
+      await tester.pumpAndSettle();
+      expect(find.text('하나 이상 골라 주세요'), findsOneWidget);
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+      expect(find.text('언제 알려 드릴까요?'), findsOneWidget); // 비어 있으면 저장되지 않는다
+      await tester.tap(find.text('7일 전'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+      expect(find.text('언제 알려 드릴까요?'), findsNothing);
+      expect(find.text('7일 전'), findsOneWidget);
+
+      await tester.tap(find.text('알림 시각'));
+      await tester.pumpAndSettle();
+      expect(find.text('오전'), findsOneWidget); // 바퀴가 한국어로 나온다
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(find.text('오전 9:00'), findsOneWidget);
+    });
+
+    testWidgets('종에 새 알림 표시, 받은 알림에서 바코드 화면으로, 다시 열면 읽음', (tester) async {
+      final at = DateTime.now().subtract(const Duration(seconds: 30));
+      await db.into(db.expiryAlerts).insert(ExpiryAlertsCompanion.insert(at: at, gifticonId: 'sample-1', daysLeft: 3));
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('새 알림'));
+      await tester.pumpAndSettle();
+      expect(find.text('스타벅스, 3일 남았어요'), findsOneWidget);
+      expect(find.byType(AlertDot), findsOneWidget);
+      expect(Get.find<AlertCenter>().hasUnread, isFalse);
+
+      await tester.tap(find.text('스타벅스, 3일 남았어요'));
+      await tester.pumpAndSettle();
+      expect(find.text('사용했어요'), findsOneWidget);
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('새 알림'), findsNothing);
+
+      await tester.tap(find.byTooltip('알림'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDot), findsNothing);
+      await tester.tap(find.text('알림 설정'));
+      await tester.pumpAndSettle();
+      expect(find.text('알림 시점'), findsOneWidget);
+    });
+
+    testWidgets('휴대폰 알림을 누르면 그 바코드 화면, 그 위에서 다른 알림을 누르면 바뀐다. 여러 개면 알림 화면', (tester) async {
+      phone.launched = 'sample-1';
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+      expect(find.text('9120 4471 0001'), findsOneWidget); // 꺼진 앱을 알림으로 켰을 때
+
+      phone.tap('sample-2');
+      await tester.pumpAndSettle();
+      expect(find.text('9120 4471 0002'), findsOneWidget);
+
+      phone.tap('list');
+      await tester.pumpAndSettle();
+      expect(find.text('받은 알림이 없어요'), findsOneWidget);
+    });
+
+    testWidgets('추가 화면에서 적는 중에 알림을 누르면 적던 내용을 지킨다', (tester) async {
+      await tester.pumpWidget(const App());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('기프티콘 추가'));
+      await tester.pumpAndSettle();
+      Get.find<GifticonAddViewModel>().shop.text = '이디야커피';
+      phone.tap('sample-1');
+      await tester.pumpAndSettle();
+      expect(find.text('이디야커피'), findsOneWidget);
+      await waitToast(tester);
+    });
+  });
 
   testWidgets('같은 바코드면 이미 등록된 것을 알려 주고, 보기를 누르면 그 바코드 화면으로 간다', (tester) async {
     await fillAndSave(tester, barcode: '9120 4471 0001', days: 30); // 예시 데이터 1번 (스타벅스)

@@ -2,9 +2,9 @@ import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/alerts/data/alert_center.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
-import 'package:yeogicon/shared/feedback/app_toast.dart';
 import 'package:yeogicon/shared/widgets/stub_tab_bar.dart';
 
 enum GifticonTab {
@@ -96,6 +96,8 @@ class GifticonListViewModel extends BaseViewModel with GetSingleTickerProviderSt
 
   void openAdd() => Get.toNamed(Routes.gifticonAdd);
 
-  // 알림 목록은 만료 알림 기능과 함께 연결한다
-  void openNotifications() => AppToast.show('만료 알림은 다음 단계에서 연결돼요');
+  /// 안 본 알림이 있는지 (종에 빨간 점)
+  bool get hasUnreadAlert => Get.find<AlertCenter>().hasUnread;
+
+  void openNotifications() => Get.toNamed(Routes.alerts);
 }

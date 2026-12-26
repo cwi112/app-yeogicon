@@ -6,6 +6,9 @@ abstract final class Routes {
   /// 바코드 보기. arguments: 기프티콘 id(String)
   static const gifticonDetail = '/gifticon/detail';
 
+  /// 받은 알림
+  static const alerts = '/alerts';
+
   /// 기프티콘 추가
   static const gifticonAdd = '/gifticon/add';
 

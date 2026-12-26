@@ -35,6 +35,9 @@ dependencies:
   uuid: 4.5.1
   image_picker: ^1.2.4
   path_provider: ^2.1.7
+  # 만료 알림: 서버 없이 휴대폰에 예약
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
