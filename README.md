@@ -16,7 +16,8 @@
 - 만료 시점별로 묶어 보기, 같은 바코드 중복 등록 막기
 - 바코드 화면에서 밝기 자동 조절
 - 반경 1km 안에서 쓸 수 있는 매장을 지도에 표시
-- 예정: 만료 알림, 주변 매장 알림, 공유하기로 등록
+- 만료 전에 알림(기본 3일 전과 당일), 받은 알림 모아 보기
+- 예정: 주변 매장 알림, 공유하기로 등록
 
 ## 사용 기술
 
@@ -25,6 +26,7 @@
 | 앱 | Flutter, GetX, [getx-starter-kit](https://github.com/cwi112/getx-starter-kit) |
 | 데이터 | Drift(SQLite) |
 | 이미지 인식 | Google ML Kit(Android), Apple Vision(iOS) |
+| 알림 | flutter_local_notifications (서버 없이 휴대폰에 예약) |
 | 지도 · 매장 검색 | 네이버 지도, 카카오 로컬 API |
 | 배포 | Codemagic → TestFlight |
 

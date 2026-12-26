@@ -25,11 +25,14 @@ iPhone TestFlight 앱에서 설치 · 업데이트
 
 ## 새 버전 배포하기
 
-**배포 전에 할 일 (매번)**
+**배포 전에 할 일 (매번, 배포하기로 정한 뒤에)**
 1. `docs/RELEASE_NOTES.md` 맨 위에 새 버전 소식을 추가한다. (사용자용 · 이모지 섹션 ✨ 새로워졌어요 / 🛠 고쳤어요)
 2. 저장소 맨 위 `release_notes.json`의 `ko` · `en-US` 문구를 같은 내용으로 짧게 바꾼다.
    - Codemagic이 이 파일을 자동으로 읽어 TestFlight **테스트할 내용(What to Test)** 에 넣는다. (App Store 심사 제출 때는 **이번 버전의 새로운 기능**에도)
    - **이모지와 `<` `>`는 쓰지 않는다.** Apple이 409 오류로 거부해서 문구 등록만 실패한다. 구분은 `[새로워졌어요]`처럼 대괄호로, 목록은 `•`로. 4000자 이하.
+3. 기획과 화면 설명 문서를 같은 버전으로 고친다. (GitHub에 올리지 않는 문서: `workspace\_shared\projects\app-yeogicon\qa\`)
+   - `app-yeogicon_화면기획서`(PPTX · PDF): 바뀐 화면의 캡처와 UI Description, 기능 목록, 화면 흐름, 남은 일, 바뀐 내용 표. `_원본\full.py`를 고치고 `_원본\build.ps1`을 실행한 뒤 모든 쪽을 눈으로 확인한다.
+   - `README.md`의 주요 기능과 `docs/DESIGN_NOTES.md`도 바뀐 것이 있으면 고친다.
 
 main에 원하는 변경이 모두 들어간 상태에서:
 
