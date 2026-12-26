@@ -109,6 +109,17 @@ class GifticonDetailViewModel extends BaseViewModel {
     }
   }
 
+  /// 이 화면을 띄워 둔 채 다른 기프티콘의 알림을 눌렀을 때 바꿔 보여 준다
+  void show(String id) {
+    if (id == _id.value) return;
+    _id.value = id;
+    _openedAt = DateTime.now();
+    _askedUsed = false;
+    showOriginal.value = false;
+    _checkBarcode();
+    _brightenIfNeeded();
+  }
+
   /// 수정 화면을 연다. 삭제하거나 다른 기프티콘을 보기로 하고 돌아오면 여기서 처리한다
   Future<void> openEdit() async {
     if (gifticon == null) return;

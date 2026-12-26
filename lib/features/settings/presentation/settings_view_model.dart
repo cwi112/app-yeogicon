@@ -2,6 +2,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:getx_starter_kit/getx_starter_kit.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/alerts/data/alert_center.dart';
+import 'package:yeogicon/features/alerts/presentation/alert_permission.dart';
+import 'package:yeogicon/features/alerts/presentation/widgets/alert_setting_sheets.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/settings/data/app_settings.dart';
 import 'package:yeogicon/shared/feedback/app_toast.dart';
@@ -21,17 +24,25 @@ class SettingsViewModel extends BaseViewModel {
   /// 켜고 끄는 설정 값 (앱 전체가 함께 본다)
   final AppSettings settings = Get.find();
 
-  // ── 알림 (지금은 메뉴만: 실제 알림은 아직 보내지 않는다) ──
+  /// 하단 메뉴에서 설정 탭의 번호
+  static const tab = 2;
 
-  /// 만료 알림을 언제 보낼지 (보여 주기용 기본값)
-  final expiryTiming = '3일 전, 당일';
+  final AlertCenter alerts = Get.find();
 
-  /// 하루 중 알림 시각 (보여 주기용 기본값)
-  final alertTime = '오전 9:00';
+  void setExpiryAlert(bool on) {
+    settings.expiryAlert.value = on;
+    if (on && !alerts.allowed.value) AlertPermission.turnOn();
+  }
 
-  void setExpiryAlert(bool on) => settings.expiryAlert.value = on;
+  Future<void> pickAlertDays() async {
+    final days = await AlertDaysSheet.show(settings.alertDays.value);
+    if (days != null) settings.alertDays.value = days;
+  }
 
-  void setNearbyAlert(bool on) => settings.nearbyAlert.value = on;
+  Future<void> pickAlertTime() async {
+    final minutes = await AlertTimeSheet.show(settings.alertMinutes.value);
+    if (minutes != null) settings.alertMinutes.value = minutes;
+  }
 
   void setBrightenBarcode(bool on) => settings.brightenBarcode.value = on;
 

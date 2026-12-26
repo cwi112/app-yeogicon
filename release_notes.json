@@ -1,10 +1,10 @@
 [
   {
     "language": "ko",
-    "text": "1.6.0 · 이미지로 기프티콘 등록\n\n[바뀐 점]\n• 갤러리에서 기프티콘 이미지를 고르면 교환처, 상품명, 유효기간, 바코드를 읽어 채움\n• 원본과 읽은 값을 같은 번호로 짝지어 비교. 글자 칸을 누르면 원본의 그 자리가 확대됨\n• 바코드 화면 위에서 바코드와 원본을 바꿔 볼 수 있음\n• 바코드를 원래 형식 그대로 그리고, 원본과 다르게 읽히면 원본의 바코드를 보여 줌\n• 주변 매장에 보여 줄 매장이 없을 때 이유와 다음에 할 일을 안내\n\n[이렇게 써 봐 주세요]\n1. 앱을 업데이트해도 전에 등록한 기프티콘이 그대로인지\n2. 실제 기프티콘 캡처를 여러 장 골라 네 칸이 맞게 채워지는지\n3. 틀리거나 빈 칸이 있으면 어느 앱에서 받은 쿠폰인지\n4. 매장에서 바코드가 찍히는지. 안 찍히면 원본으로 바꿔 보기\n\n[알아 두기]\n• 이미지는 휴대폰 안에서만 읽고 저장함\n• 한글 읽기는 iOS 16 이상에서 됨"
+    "text": "1.7.0 · 만료 알림\n\n[바뀐 점]\n• 유효기간이 끝나기 전에 알림이 옴. 처음 값은 3일 전과 당일 오전 9시\n• 같은 날 알릴 기프티콘은 하나로 묶어 하루에 한 번만 옴\n• 알림을 누르면 하나는 바코드 화면, 여러 개는 받은 알림 화면이 열림\n• 홈의 종 버튼에서 받은 알림을 다시 볼 수 있음. 안 본 알림이 있으면 빨간 점\n• 설정에서 알림 시점과 시각을 바꾸고 다음 알림이 언제인지 볼 수 있음\n• 아직 동작하지 않던 근처 매장 알림 스위치는 뺌\n\n[이렇게 써 봐 주세요]\n1. 앱을 업데이트해도 전에 등록한 기프티콘이 그대로인지\n2. 기프티콘을 하나 저장하면 알림을 받을지 묻고, 허용 창이 뜨는지\n3. 유효기간이 3일 뒤인 기프티콘을 등록하고 설정의 알림 시각을 10분쯤 뒤로 바꾼 다음, 앱을 닫아 두면 알림이 오는지\n4. 온 알림을 눌렀을 때 바코드 화면이 열리는지\n\n[알아 두기]\n• 알림은 서버 없이 휴대폰 안에서만 예약됨"
   },
   {
     "language": "en-US",
-    "text": "1.6.0 · Add gifticons from an image\n\n[CHANGES]\n• Pick an image and the brand, product, expiry date and barcode are filled in\n• Compare each value with the original image before saving\n• Switch between the barcode and the original image\n• Clear guidance when there are no nearby stores to show"
+    "text": "1.7.0 · Expiry alerts\n\n[CHANGES]\n• Get an alert before a gifticon expires. Default: 3 days before and on the day, at 9 AM\n• Gifticons due the same day are grouped into one alert\n• Tap an alert to open the barcode, or the alert list when there are several\n• See past alerts from the bell button on the home screen\n• Change the days and time in Settings"
   }
 ]

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 표시줄 아이콘. Android는 흰색 실루엣으로만 그린다. 양옆이 파인 쿠폰 + 가운데 위치 핀(구멍) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4,5H20A2,2 0,0 1,22 7V9.8A2.2,2.2 0,0 0,22 14.2V17A2,2 0,0 1,20 19H4A2,2 0,0 1,2 17V14.2A2.2,2.2 0,0 0,2 9.8V7A2,2 0,0 1,4 5Z
+            M12,16.5C10.2,14.6 8.8,12.9 8.8,11A3.2,3.2 0,0 1,15.2 11C15.2,12.9 13.8,14.6 12,16.5Z" />
+</vector>

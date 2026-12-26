@@ -17,6 +17,13 @@ abstract final class DateText {
   /// 2026년 12월 5일
   static String yearMonthDay(DateTime d) => '${d.year}년 ${d.month}월 ${d.day}일';
 
+  /// 오전 9:00. [minutes]는 0시부터 센 분
+  static String time(int minutes) {
+    final hour = minutes ~/ 60;
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+    return '${hour < 12 ? '오전' : '오후'} $hour12:${'${minutes % 60}'.padLeft(2, '0')}';
+  }
+
   /// 금요일
   static String weekday(DateTime d) => _weekdays[d.weekday - 1];
 

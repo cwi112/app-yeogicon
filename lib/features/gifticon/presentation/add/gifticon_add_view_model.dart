@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:yeogicon/app/routes/app_routes.dart';
 import 'package:yeogicon/core/ui.dart';
 import 'package:yeogicon/core/utils/date_text.dart';
+import 'package:yeogicon/features/alerts/presentation/alert_permission.dart';
 import 'package:yeogicon/features/gifticon/data/models/gifticon.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/data/scan/gifticon_parser.dart';
@@ -305,11 +306,12 @@ class GifticonAddViewModel extends BaseViewModel {
 
     final brand = shop.text.trim();
     final product = name.text.trim();
+    Gifticon? added;
     try {
       final title = product.isEmpty ? _autoName(brand) : product;
       final g = original;
       if (g == null) {
-        await _repository.add(
+        added = await _repository.add(
           shop: brand,
           name: title,
           barcode: code.value,
@@ -338,6 +340,10 @@ class GifticonAddViewModel extends BaseViewModel {
       return;
     }
     Get.back();
+    if (added != null) {
+      await Future<void>.delayed(Duration.zero); // 닫히는 중에는 새 창을 띄울 수 없어 한 박자 쉰다
+      if (await AlertPermission.askAfterSave(added)) return;
+    }
     AppToast.show(isEditing ? '고친 내용을 저장했어요' : '기프티콘을 저장했어요');
   }
 

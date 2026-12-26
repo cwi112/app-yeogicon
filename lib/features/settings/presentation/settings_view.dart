@@ -5,13 +5,12 @@ import 'package:yeogicon/core/theme/app_dimens.dart';
 import 'package:yeogicon/core/theme/app_shadows.dart';
 import 'package:yeogicon/core/theme/app_text_styles.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/alerts/presentation/widgets/alert_status.dart';
 import 'package:yeogicon/features/settings/presentation/settings_view_model.dart';
 import 'package:yeogicon/shared/widgets/app_bottom_nav.dart';
 import 'package:yeogicon/shared/widgets/app_field_group.dart';
 
 /// 설정 탭: 위에 사용 완료 / 기간 만료 개수, 아래에 알림 · 바코드 화면 · 위치 · 앱 정보 메뉴
-///
-/// 알림 메뉴는 아직 모양만 있다 (켜고 끄는 값은 저장하지 않음). 알림 기능을 만들 때 연결한다.
 class SettingsView extends BaseView<SettingsViewModel> {
   const SettingsView({super.key});
 
@@ -34,33 +33,37 @@ class SettingsView extends BaseView<SettingsViewModel> {
         Obx(() => _Stats(used: controller.usedCount, expired: controller.expiredCount)),
         const _GroupTitle('알림'),
         Obx(() {
-          final expiryOn = controller.settings.expiryAlert.value;
-          return AppFieldGroup(
+          final wanted = controller.settings.expiryAlert.value;
+          // 앱에서 켜 뒀어도 휴대폰이 막고 있으면 오지 않으므로 꺼진 모습으로 보여 준다
+          final allowed = controller.alerts.allowed.value;
+          final on = wanted && allowed;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _SwitchRow(
-                label: '만료 알림',
-                description: '유효기간이 끝나기 전에 알려 드려요',
-                value: expiryOn,
-                onChanged: controller.setExpiryAlert,
+              if (wanted && !allowed) ...[const AlertBlockedCard(), const Height(10)],
+              AppFieldGroup(
+                children: [
+                  _SwitchRow(
+                    label: '만료 알림',
+                    description: '유효기간이 끝나기 전에 알려 드려요',
+                    value: on,
+                    onChanged: controller.setExpiryAlert,
+                  ),
+                  _SettingRow(
+                    label: '알림 시점',
+                    value: controller.settings.alertDaysText,
+                    enabled: on,
+                    onTap: controller.pickAlertDays,
+                  ),
+                  _SettingRow(
+                    label: '알림 시각',
+                    value: controller.settings.alertTimeText,
+                    enabled: on,
+                    onTap: controller.pickAlertTime,
+                  ),
+                ],
               ),
-              _SettingRow(
-                label: '알림 시점',
-                value: controller.expiryTiming,
-                enabled: expiryOn,
-                onTap: controller.comingSoon,
-              ),
-              _SettingRow(
-                label: '알림 시각',
-                value: controller.alertTime,
-                enabled: expiryOn,
-                onTap: controller.comingSoon,
-              ),
-              _SwitchRow(
-                label: '근처 매장 알림',
-                description: '기프티콘을 쓸 수 있는 매장 근처에 오면 알려 드려요',
-                value: controller.settings.nearbyAlert.value,
-                onChanged: controller.setNearbyAlert,
-              ),
+              if (on) ...[const Height(10), const NextAlertBanner()],
             ],
           );
         }),

@@ -819,15 +819,331 @@ class GifticonsCompanion extends UpdateCompanion<GifticonRow> {
   }
 }
 
+class $ExpiryAlertsTable extends ExpiryAlerts
+    with TableInfo<$ExpiryAlertsTable, AlertRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpiryAlertsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gifticonIdMeta = const VerificationMeta(
+    'gifticonId',
+  );
+  @override
+  late final GeneratedColumn<String> gifticonId = GeneratedColumn<String>(
+    'gifticon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _daysLeftMeta = const VerificationMeta(
+    'daysLeft',
+  );
+  @override
+  late final GeneratedColumn<int> daysLeft = GeneratedColumn<int>(
+    'days_left',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readMeta = const VerificationMeta('read');
+  @override
+  late final GeneratedColumn<bool> read = GeneratedColumn<bool>(
+    'read',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("read" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [at, gifticonId, daysLeft, read];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expiry_alerts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AlertRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('gifticon_id')) {
+      context.handle(
+        _gifticonIdMeta,
+        gifticonId.isAcceptableOrUnknown(data['gifticon_id']!, _gifticonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gifticonIdMeta);
+    }
+    if (data.containsKey('days_left')) {
+      context.handle(
+        _daysLeftMeta,
+        daysLeft.isAcceptableOrUnknown(data['days_left']!, _daysLeftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_daysLeftMeta);
+    }
+    if (data.containsKey('read')) {
+      context.handle(
+        _readMeta,
+        read.isAcceptableOrUnknown(data['read']!, _readMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {at, gifticonId};
+  @override
+  AlertRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AlertRow(
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      gifticonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gifticon_id'],
+      )!,
+      daysLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}days_left'],
+      )!,
+      read: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}read'],
+      )!,
+    );
+  }
+
+  @override
+  $ExpiryAlertsTable createAlias(String alias) {
+    return $ExpiryAlertsTable(attachedDatabase, alias);
+  }
+}
+
+class AlertRow extends DataClass implements Insertable<AlertRow> {
+  final DateTime at;
+  final String gifticonId;
+
+  /// 알림이 오는 날에 남은 날
+  final int daysLeft;
+
+  /// 알림 화면에서 봤는지
+  final bool read;
+  const AlertRow({
+    required this.at,
+    required this.gifticonId,
+    required this.daysLeft,
+    required this.read,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['at'] = Variable<DateTime>(at);
+    map['gifticon_id'] = Variable<String>(gifticonId);
+    map['days_left'] = Variable<int>(daysLeft);
+    map['read'] = Variable<bool>(read);
+    return map;
+  }
+
+  ExpiryAlertsCompanion toCompanion(bool nullToAbsent) {
+    return ExpiryAlertsCompanion(
+      at: Value(at),
+      gifticonId: Value(gifticonId),
+      daysLeft: Value(daysLeft),
+      read: Value(read),
+    );
+  }
+
+  factory AlertRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AlertRow(
+      at: serializer.fromJson<DateTime>(json['at']),
+      gifticonId: serializer.fromJson<String>(json['gifticonId']),
+      daysLeft: serializer.fromJson<int>(json['daysLeft']),
+      read: serializer.fromJson<bool>(json['read']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'at': serializer.toJson<DateTime>(at),
+      'gifticonId': serializer.toJson<String>(gifticonId),
+      'daysLeft': serializer.toJson<int>(daysLeft),
+      'read': serializer.toJson<bool>(read),
+    };
+  }
+
+  AlertRow copyWith({
+    DateTime? at,
+    String? gifticonId,
+    int? daysLeft,
+    bool? read,
+  }) => AlertRow(
+    at: at ?? this.at,
+    gifticonId: gifticonId ?? this.gifticonId,
+    daysLeft: daysLeft ?? this.daysLeft,
+    read: read ?? this.read,
+  );
+  AlertRow copyWithCompanion(ExpiryAlertsCompanion data) {
+    return AlertRow(
+      at: data.at.present ? data.at.value : this.at,
+      gifticonId: data.gifticonId.present
+          ? data.gifticonId.value
+          : this.gifticonId,
+      daysLeft: data.daysLeft.present ? data.daysLeft.value : this.daysLeft,
+      read: data.read.present ? data.read.value : this.read,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AlertRow(')
+          ..write('at: $at, ')
+          ..write('gifticonId: $gifticonId, ')
+          ..write('daysLeft: $daysLeft, ')
+          ..write('read: $read')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(at, gifticonId, daysLeft, read);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AlertRow &&
+          other.at == this.at &&
+          other.gifticonId == this.gifticonId &&
+          other.daysLeft == this.daysLeft &&
+          other.read == this.read);
+}
+
+class ExpiryAlertsCompanion extends UpdateCompanion<AlertRow> {
+  final Value<DateTime> at;
+  final Value<String> gifticonId;
+  final Value<int> daysLeft;
+  final Value<bool> read;
+  final Value<int> rowid;
+  const ExpiryAlertsCompanion({
+    this.at = const Value.absent(),
+    this.gifticonId = const Value.absent(),
+    this.daysLeft = const Value.absent(),
+    this.read = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExpiryAlertsCompanion.insert({
+    required DateTime at,
+    required String gifticonId,
+    required int daysLeft,
+    this.read = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : at = Value(at),
+       gifticonId = Value(gifticonId),
+       daysLeft = Value(daysLeft);
+  static Insertable<AlertRow> custom({
+    Expression<DateTime>? at,
+    Expression<String>? gifticonId,
+    Expression<int>? daysLeft,
+    Expression<bool>? read,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (at != null) 'at': at,
+      if (gifticonId != null) 'gifticon_id': gifticonId,
+      if (daysLeft != null) 'days_left': daysLeft,
+      if (read != null) 'read': read,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExpiryAlertsCompanion copyWith({
+    Value<DateTime>? at,
+    Value<String>? gifticonId,
+    Value<int>? daysLeft,
+    Value<bool>? read,
+    Value<int>? rowid,
+  }) {
+    return ExpiryAlertsCompanion(
+      at: at ?? this.at,
+      gifticonId: gifticonId ?? this.gifticonId,
+      daysLeft: daysLeft ?? this.daysLeft,
+      read: read ?? this.read,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (gifticonId.present) {
+      map['gifticon_id'] = Variable<String>(gifticonId.value);
+    }
+    if (daysLeft.present) {
+      map['days_left'] = Variable<int>(daysLeft.value);
+    }
+    if (read.present) {
+      map['read'] = Variable<bool>(read.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpiryAlertsCompanion(')
+          ..write('at: $at, ')
+          ..write('gifticonId: $gifticonId, ')
+          ..write('daysLeft: $daysLeft, ')
+          ..write('read: $read, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $GifticonsTable gifticons = $GifticonsTable(this);
+  late final $ExpiryAlertsTable expiryAlerts = $ExpiryAlertsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [gifticons];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [gifticons, expiryAlerts];
 }
 
 typedef $$GifticonsTableCreateCompanionBuilder = GifticonsCompanion Function({
@@ -1216,10 +1532,201 @@ typedef $$GifticonsTableProcessedTableManager =
       GifticonRow,
       PrefetchHooks Function()
     >;
+typedef $$ExpiryAlertsTableCreateCompanionBuilder =
+    ExpiryAlertsCompanion Function({
+      required DateTime at,
+      required String gifticonId,
+      required int daysLeft,
+      Value<bool> read,
+      Value<int> rowid,
+    });
+typedef $$ExpiryAlertsTableUpdateCompanionBuilder =
+    ExpiryAlertsCompanion Function({
+      Value<DateTime> at,
+      Value<String> gifticonId,
+      Value<int> daysLeft,
+      Value<bool> read,
+      Value<int> rowid,
+    });
+
+class $$ExpiryAlertsTableFilterComposer
+    extends Composer<_$AppDatabase, $ExpiryAlertsTable> {
+  $$ExpiryAlertsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gifticonId => $composableBuilder(
+    column: $table.gifticonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get daysLeft => $composableBuilder(
+    column: $table.daysLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get read => $composableBuilder(
+    column: $table.read,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpiryAlertsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExpiryAlertsTable> {
+  $$ExpiryAlertsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gifticonId => $composableBuilder(
+    column: $table.gifticonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get daysLeft => $composableBuilder(
+    column: $table.daysLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get read => $composableBuilder(
+    column: $table.read,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpiryAlertsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExpiryAlertsTable> {
+  $$ExpiryAlertsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get gifticonId => $composableBuilder(
+    column: $table.gifticonId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get daysLeft =>
+      $composableBuilder(column: $table.daysLeft, builder: (column) => column);
+
+  GeneratedColumn<bool> get read =>
+      $composableBuilder(column: $table.read, builder: (column) => column);
+}
+
+class $$ExpiryAlertsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExpiryAlertsTable,
+          AlertRow,
+          $$ExpiryAlertsTableFilterComposer,
+          $$ExpiryAlertsTableOrderingComposer,
+          $$ExpiryAlertsTableAnnotationComposer,
+          $$ExpiryAlertsTableCreateCompanionBuilder,
+          $$ExpiryAlertsTableUpdateCompanionBuilder,
+          (
+            AlertRow,
+            BaseReferences<_$AppDatabase, $ExpiryAlertsTable, AlertRow>,
+          ),
+          AlertRow,
+          PrefetchHooks Function()
+        > {
+  $$ExpiryAlertsTableTableManager(_$AppDatabase db, $ExpiryAlertsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpiryAlertsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpiryAlertsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpiryAlertsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> at = const Value.absent(),
+                Value<String> gifticonId = const Value.absent(),
+                Value<int> daysLeft = const Value.absent(),
+                Value<bool> read = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpiryAlertsCompanion(
+                at: at,
+                gifticonId: gifticonId,
+                daysLeft: daysLeft,
+                read: read,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required DateTime at,
+                required String gifticonId,
+                required int daysLeft,
+                Value<bool> read = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpiryAlertsCompanion.insert(
+                at: at,
+                gifticonId: gifticonId,
+                daysLeft: daysLeft,
+                read: read,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExpiryAlertsTable, AlertRow>(table),
+                  BaseReferences<_$AppDatabase, $ExpiryAlertsTable, AlertRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpiryAlertsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExpiryAlertsTable,
+      AlertRow,
+      $$ExpiryAlertsTableFilterComposer,
+      $$ExpiryAlertsTableOrderingComposer,
+      $$ExpiryAlertsTableAnnotationComposer,
+      $$ExpiryAlertsTableCreateCompanionBuilder,
+      $$ExpiryAlertsTableUpdateCompanionBuilder,
+      (AlertRow, BaseReferences<_$AppDatabase, $ExpiryAlertsTable, AlertRow>),
+      AlertRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$GifticonsTableTableManager get gifticons =>
       $$GifticonsTableTableManager(_db, _db.gifticons);
+  $$ExpiryAlertsTableTableManager get expiryAlerts =>
+      $$ExpiryAlertsTableTableManager(_db, _db.expiryAlerts);
 }

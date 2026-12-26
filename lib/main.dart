@@ -11,6 +11,7 @@ import 'package:yeogicon/core/config/app_env.dart';
 import 'package:yeogicon/core/database/app_database.dart';
 import 'package:yeogicon/core/licenses/asset_licenses.dart';
 import 'package:yeogicon/core/ui.dart';
+import 'package:yeogicon/features/alerts/data/alert_phone.dart';
 import 'package:yeogicon/features/gifticon/data/repositories/gifticon_repository.dart';
 import 'package:yeogicon/features/gifticon/data/scan/gifticon_images.dart';
 
@@ -34,12 +35,16 @@ Future<void> main() async {
   Get.put(await SharedPreferences.getInstance(), permanent: true);
 
   // 기프티콘 저장소 (휴대폰 안 데이터베이스). 첫 화면부터 목록이 보이게 먼저 읽어 둔다
-  final gifticons = GifticonRepository(AppDatabase(), images: await GifticonImages.open());
+  final db = Get.put(AppDatabase(), permanent: true);
+  final gifticons = GifticonRepository(db, images: await GifticonImages.open());
   await gifticons.load();
   // 첫 화면을 늦추지 않게 기다리지 않는다
   unawaited(gifticons.removeUnusedImages().catchError((Object e) => log('이미지 정리 실패: $e')));
   if (AppEnv.sampleData) await gifticons.seedSamples();
   Get.put(gifticons, permanent: true);
+
+  // 만료 알림을 예약할 휴대폰 기능. AppBinding의 AlertCenter가 쓴다
+  Get.put<AlertPhone>(LocalAlertPhone(), permanent: true);
 
   runApp(const App());
 }
